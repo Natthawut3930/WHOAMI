@@ -1,0 +1,2000 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WHO AM I - ค้นหาอาชีพที่ใช่ & บทบาทสมมุติ</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Prompt (Thai) & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Prompt', 'Inter', sans-serif;
+            background: linear-gradient(135deg, #f0f4ff 0%, #fdf2f8 50%, #eef2ff 100%);
+            min-height: 100vh;
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.6);
+        }
+        .fade-in {
+            animation: fadeIn 0.35s ease-out forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .option-btn {
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .option-btn:hover {
+            transform: translateY(-2px);
+        }
+        .option-btn:active {
+            transform: scale(0.98);
+        }
+        /* Visual Novel Stage & Animations */
+        .vn-stage {
+            position: relative;
+            min-height: 490px;
+            overflow: hidden;
+            user-select: none;
+        }
+        @media (min-width: 640px) {
+            .vn-stage {
+                min-height: 530px;
+            }
+        }
+        .vn-sprite-wrap {
+            transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease;
+        }
+        .vn-sprite-bounce {
+            animation: vnBounce 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        @keyframes vnBounce {
+            0% { transform: translateY(12px) scale(0.96); }
+            55% { transform: translateY(-6px) scale(1.02); }
+            100% { transform: translateY(0) scale(1); }
+        }
+        .vn-dialogue-box {
+            background: linear-gradient(180deg, rgba(15, 23, 42, 0.88) 0%, rgba(15, 23, 42, 0.96) 100%);
+            backdrop-filter: blur(10px);
+            border: 1.5px solid rgba(255, 255, 255, 0.22);
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+        }
+        .vn-choice-btn {
+            background: rgba(15, 23, 42, 0.88);
+            backdrop-filter: blur(8px);
+            border: 1.5px solid rgba(255, 255, 255, 0.28);
+            transition: all 0.2s ease;
+        }
+        .vn-choice-btn:hover {
+            background: rgba(79, 70, 229, 0.92);
+            border-color: rgba(251, 191, 36, 0.9);
+            transform: translateY(-2px) scale(1.01);
+            box-shadow: 0 8px 20px rgba(79, 70, 229, 0.4);
+        }
+        .vn-next-arrow {
+            animation: vnArrowBob 0.9s infinite ease-in-out;
+        }
+        @keyframes vnArrowBob {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(4px); }
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased flex flex-col min-h-screen">
+
+    <!-- ==================== Top Navigation Bar ==================== -->
+    <header id="top-nav" class="sticky top-0 z-40 glass-card shadow-sm hidden">
+        <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+            <!-- Brand -->
+            <button onclick="navigateTo('quiz-select')" class="flex items-center gap-2.5 text-left group focus:outline-none">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-purple-600 flex items-center justify-center text-white font-bold shadow-md group-hover:scale-105 transition">
+                    <i class="fa-solid fa-compass text-lg"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg leading-tight bg-gradient-to-r from-indigo-700 to-purple-600 bg-clip-text text-transparent">WHO AM I</h1>
+                    <p id="nav-user-badge" class="text-xs text-slate-500 font-medium truncate max-w-[140px] sm:max-w-[220px]">ผู้ใช้งาน</p>
+                </div>
+            </button>
+
+            <!-- Action Buttons -->
+            <div class="flex items-center gap-2">
+                <button onclick="openDatabaseModal()" class="px-3 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs sm:text-sm font-medium flex items-center gap-1.5 transition" title="ดูฐานข้อมูลแอป">
+                    <i class="fa-solid fa-database"></i>
+                    <span class="hidden sm:inline">ฐานข้อมูล</span>
+                    <span id="db-result-count" class="bg-indigo-600 text-white text-[10px] px-1.5 py-0.5 rounded-full">0</span>
+                </button>
+                <button onclick="openExitModal()" class="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs sm:text-sm font-medium flex items-center gap-1.5 transition" title="ปิดแอป">
+                    <i class="fa-solid fa-power-off"></i>
+                    <span class="hidden sm:inline">ปิดแอป</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ==================== Main Content Container ==================== -->
+    <main class="flex-grow flex items-center justify-center p-4 sm:p-6">
+        <div class="w-full max-w-4xl">
+
+            <!-- ==================== SCREEN 1: เปิดแอป (Welcome Screen) ==================== -->
+            <section id="screen-welcome" class="fade-in glass-card rounded-3xl shadow-xl p-6 sm:p-10 text-center relative overflow-hidden">
+                <!-- Decorative Blobs -->
+                <div class="absolute -top-16 -right-16 w-48 h-48 bg-purple-200 rounded-full mix-blend-multiply filter blur-2xl opacity-60 pointer-events-none"></div>
+                <div class="absolute -bottom-16 -left-16 w-48 h-48 bg-indigo-200 rounded-full mix-blend-multiply filter blur-2xl opacity-60 pointer-events-none"></div>
+
+                <div class="relative z-10">
+                    <div class="w-20 h-20 mx-auto mb-5 rounded-2xl bg-gradient-to-br from-indigo-600 via-purple-600 to-pink-500 flex items-center justify-center text-white shadow-lg transform -rotate-3 hover:rotate-0 transition duration-300">
+                        <i class="fa-solid fa-user-astronaut text-4xl"></i>
+                    </div>
+
+                    <span class="inline-block px-3.5 py-1 rounded-full bg-indigo-100 text-indigo-700 text-xs font-semibold tracking-wide mb-3">
+                        แอปพลิเคชันค้นหาตัวตนและอาชีพที่ใช่
+                    </span>
+                    <h1 class="text-4xl sm:text-5xl font-bold bg-gradient-to-r from-indigo-700 via-purple-600 to-pink-600 bg-clip-text text-transparent mb-3">
+                        WHO AM I
+                    </h1>
+                    <p class="text-slate-600 max-w-xl mx-auto text-sm sm:text-base mb-8 leading-relaxed">
+                        ค้นพบอาชีพที่เหมาะกับบุคลิกภาพและความสนใจของคุณผ่านแบบสอบถามสนุกๆ 
+                        พร้อม <span class="font-semibold text-indigo-600">โหมดเล่นบทบาทสมมุติ (Roleplay)</span> ให้คุณได้ลองสวมบทบาทจริง!
+                    </p>
+
+                    <button onclick="navigateTo('signin')" class="w-full sm:w-auto px-8 py-4 rounded-2xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-semibold text-base shadow-lg hover:shadow-indigo-200 transition transform hover:-translate-y-0.5 flex items-center justify-center gap-2.5 mx-auto">
+                        <span>เปิดแอปและเริ่มต้นใช้งาน</span>
+                        <i class="fa-solid fa-arrow-right"></i>
+                    </button>
+
+                    <!-- Developer Credits Box (From Worksheet) -->
+                    <div class="mt-10 pt-6 border-t border-slate-200/70">
+                        <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-3">คณะผู้พัฒนาแอปพลิเคชัน</p>
+                        <div class="flex flex-wrap justify-center gap-2 sm:gap-3 text-xs text-slate-600">
+                            <span class="px-3 py-1.5 rounded-xl bg-slate-100/90 border border-slate-200/60">1. นายณัฐวุฒิ พรหมประเสริฐ (เลขที่ 30)</span>
+                            <span class="px-3 py-1.5 rounded-xl bg-slate-100/90 border border-slate-200/60">2. น.ส.มนัสนันท์ สิรธนพงศ์ (เลขที่ 36)</span>
+                            <span class="px-3 py-1.5 rounded-xl bg-slate-100/90 border border-slate-200/60">3. น.ส.รุ่งอรุณ รุ่งแจ้ง (เลขที่ 40)</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== SCREEN 2: ลงชื่อผู้เข้าใช้งาน (Sign-In Screen) ==================== -->
+            <section id="screen-signin" class="hidden fade-in glass-card rounded-3xl shadow-xl p-6 sm:p-10 max-w-lg mx-auto">
+                <div class="text-center mb-6">
+                    <div class="w-14 h-14 mx-auto mb-3 rounded-2xl bg-indigo-100 text-indigo-600 flex items-center justify-center text-2xl">
+                        <i class="fa-solid fa-id-card"></i>
+                    </div>
+                    <h2 class="text-2xl font-bold text-slate-800">ลงชื่อผู้เข้าใช้งาน</h2>
+                    <p class="text-sm text-slate-500 mt-1">กรอกชื่อของคุณเพื่อบันทึกผลลัพธ์และใช้ในการเล่นบทบาทสมมุติ</p>
+                </div>
+
+                <form id="signin-form" onsubmit="handleSignIn(event)" class="space-y-5">
+                    <!-- Avatar Selection -->
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-2">เลือกไอคอนประจำตัว</label>
+                        <div id="avatar-selector" class="grid grid-cols-6 gap-2">
+                            <!-- Populated by JS -->
+                        </div>
+                    </div>
+
+                    <!-- User Name -->
+                    <div>
+                        <label for="user-name-input" class="block text-sm font-medium text-slate-700 mb-1.5">ชื่อ-นามสกุล หรือ ชื่อเล่น <span class="text-rose-500">*</span></label>
+                        <input type="text" id="user-name-input" placeholder="เช่น น้องมินท์, ณัฐวุฒิ..." maxlength="40"
+                            class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-white focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition text-slate-800">
+                        <p id="signin-error" class="text-xs text-rose-500 mt-1.5 hidden flex items-center gap-1">
+                            <i class="fa-solid fa-circle-exclamation"></i> กรุณากรอกชื่อผู้เข้าใช้งานก่อนดำเนินการต่อ
+                        </p>
+                    </div>
+
+                    <!-- Target Group -->
+                    <div>
+                        <label for="user-group-select" class="block text-sm font-medium text-slate-700 mb-1.5">กลุ่มผู้ใช้งาน</label>
+                        <select id="user-group-select" class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-white focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition text-slate-800">
+                            <option value="เยาวชน / นักเรียน">เยาวชน / นักเรียน</option>
+                            <option value="นักศึกษา">นักศึกษา</option>
+                            <option value="ประชาชนทั่วไป">ประชาชนทั่วไป</option>
+                        </select>
+                    </div>
+
+                    <div class="pt-2 flex gap-3">
+                        <button type="button" onclick="navigateTo('welcome')" class="px-5 py-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 font-medium transition">
+                            ย้อนกลับ
+                        </button>
+                        <button type="submit" class="flex-1 py-3.5 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-semibold shadow-md transition flex items-center justify-center gap-2">
+                            <span>เข้าสู่ระบบ</span>
+                            <i class="fa-solid fa-right-to-bracket"></i>
+                        </button>
+                    </div>
+                </form>
+            </section>
+
+            <!-- ==================== SCREEN 3A: เลือกแบบสอบถามที่สนใจ (Quiz Selection) ==================== -->
+            <section id="screen-quiz-select" class="hidden fade-in space-y-6">
+                <div class="glass-card rounded-3xl p-6 sm:p-8 shadow-lg text-center sm:text-left flex flex-col sm:flex-row items-center justify-between gap-4">
+                    <div class="flex items-center gap-4">
+                        <div id="welcome-avatar" class="w-16 h-16 rounded-2xl bg-gradient-to-br from-indigo-100 to-purple-100 flex items-center justify-center text-3xl shadow-inner shrink-0">
+                            🧑‍🚀
+                        </div>
+                        <div>
+                            <h2 class="text-xl sm:text-2xl font-bold text-slate-800">สวัสดีคุณ <span id="welcome-user-name" class="text-indigo-600">ผู้ใช้งาน</span>!</h2>
+                            <p class="text-sm text-slate-500 mt-0.5">เลือกชุดแบบสอบถามที่คุณสนใจ เพื่อค้นหาอาชีพที่ใช่สำหรับคุณ</p>
+                        </div>
+                    </div>
+                    <button onclick="openDatabaseModal('results')" class="px-4 py-2.5 rounded-xl bg-white border border-indigo-100 hover:border-indigo-300 text-indigo-700 text-sm font-medium shadow-sm transition flex items-center gap-2 shrink-0">
+                        <i class="fa-solid fa-clock-rotate-left"></i>
+                        <span>ประวัติผลลัพธ์ของฉัน</span>
+                    </button>
+                </div>
+
+                <!-- Quiz Cards Grid -->
+                <div id="quiz-list-container" class="grid grid-cols-1 md:grid-cols-3 gap-5">
+                    <!-- Populated dynamically from Database -->
+                </div>
+            </section>
+
+            <!-- ==================== SCREEN 3B: ทำแบบสอบถาม (Active Quiz Screen) ==================== -->
+            <section id="screen-quiz-play" class="hidden fade-in glass-card rounded-3xl shadow-xl p-6 sm:p-8 max-w-2xl mx-auto">
+                <!-- Quiz Header & Progress -->
+                <div class="mb-6">
+                    <div class="flex items-center justify-between text-xs font-semibold text-slate-500 mb-2">
+                        <span id="quiz-play-title" class="text-indigo-600 bg-indigo-50 px-3 py-1 rounded-full">แบบสอบถาม</span>
+                        <span id="quiz-progress-text">ข้อ 1 / 5</span>
+                    </div>
+                    <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                        <div id="quiz-progress-bar" class="h-full bg-gradient-to-r from-indigo-500 to-purple-500 rounded-full transition-all duration-300" style="width: 20%"></div>
+                    </div>
+                </div>
+
+                <!-- Question Text -->
+                <div class="mb-6">
+                    <h3 id="quiz-question-text" class="text-lg sm:text-xl font-bold text-slate-800 leading-snug">
+                        คำถามจะแสดงที่นี่
+                    </h3>
+                </div>
+
+                <!-- Options Container -->
+                <div id="quiz-options-container" class="space-y-3 mb-6">
+                    <!-- Populated dynamically -->
+                </div>
+
+                <!-- Quiz Footer Navigation -->
+                <div class="flex items-center justify-between pt-4 border-t border-slate-100">
+                    <button id="btn-prev-question" onclick="prevQuestion()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-sm font-medium transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-chevron-left"></i> ข้อก่อนหน้า
+                    </button>
+                    <button onclick="navigateTo('quiz-select')" class="px-4 py-2.5 rounded-xl text-slate-400 hover:text-slate-600 text-sm font-medium transition">
+                        ยกเลิก
+                    </button>
+                </div>
+            </section>
+
+            <!-- ==================== SCREEN 4A: ผลลัพธ์อาชีพ (Result Screen) ==================== -->
+            <section id="screen-result" class="hidden fade-in space-y-6">
+                <div class="glass-card rounded-3xl shadow-xl overflow-hidden">
+                    <!-- Banner Header -->
+                    <div id="result-banner" class="bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-500 p-6 sm:p-8 text-white text-center relative">
+                        <span class="inline-block px-3 py-1 rounded-full bg-white/20 backdrop-blur-sm text-xs font-semibold mb-3">
+                            <i class="fa-solid fa-sparkles mr-1"></i> ผลลัพธ์อาชีพที่เหมาะกับคุณ
+                        </span>
+                        <div id="result-career-icon" class="text-6xl mb-3 drop-shadow-md">💻</div>
+                        <h2 id="result-career-name" class="text-2xl sm:text-4xl font-bold mb-1">นักพัฒนาซอฟต์แวร์</h2>
+                        <p id="result-career-en" class="text-indigo-100 text-sm font-medium">Software Developer</p>
+                        <div class="mt-4 inline-flex items-center gap-2 bg-white/20 backdrop-blur-md px-4 py-1.5 rounded-full text-sm font-semibold">
+                            <span>ความเข้ากันได้:</span>
+                            <span id="result-match-score" class="text-amber-300 text-base">95%</span>
+                        </div>
+                    </div>
+
+                    <!-- Career Details Body -->
+                    <div class="p-6 sm:p-8 space-y-6">
+                        <div>
+                            <h3 class="text-sm font-bold text-slate-400 uppercase tracking-wider mb-2">ทำไมอาชีพนี้ถึงเหมาะกับคุณ?</h3>
+                            <p id="result-career-desc" class="text-slate-700 leading-relaxed text-sm sm:text-base"></p>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div class="bg-indigo-50/70 border border-indigo-100 rounded-2xl p-4">
+                                <h4 class="text-sm font-bold text-indigo-800 mb-2 flex items-center gap-2">
+                                    <i class="fa-solid fa-star text-amber-500"></i> ทักษะเด่นของคุณ
+                                </h4>
+                                <ul id="result-career-skills" class="space-y-1.5 text-sm text-slate-700"></ul>
+                            </div>
+                            <div class="bg-purple-50/70 border border-purple-100 rounded-2xl p-4">
+                                <h4 class="text-sm font-bold text-purple-800 mb-2 flex items-center gap-2">
+                                    <i class="fa-solid fa-briefcase text-purple-600"></i> ลักษณะงานและรายได้เริ่มต้น
+                                </h4>
+                                <p id="result-career-work" class="text-sm text-slate-700 mb-2"></p>
+                                <p id="result-career-salary" class="text-xs font-semibold text-purple-700 bg-purple-100/80 inline-block px-3 py-1 rounded-lg"></p>
+                            </div>
+                        </div>
+
+                        <!-- Roleplay Call-to-Action Banner -->
+                        <div class="rounded-2xl bg-gradient-to-r from-amber-50 via-orange-50 to-pink-50 border border-amber-200/80 p-5 flex flex-col sm:flex-row items-center justify-between gap-4">
+                            <div class="text-center sm:text-left">
+                                <h4 class="font-bold text-slate-800 text-base flex items-center justify-center sm:justify-start gap-2">
+                                    <i class="fa-solid fa-masks-theater text-amber-500"></i> พร้อมลองสวมบทบาทจริงหรือยัง?
+                                </h4>
+                                <p class="text-xs sm:text-sm text-slate-600 mt-1">
+                                    นำผลลัพธ์อาชีพนี้ไปเล่นเกม Visual Novel จำลองสถานการณ์การทำงานจริงและรับบัตรประจำตัวอาชีพ!
+                                </p>
+                            </div>
+                            <button onclick="startRoleplay()" class="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-semibold text-sm shadow-md transition transform hover:-translate-y-0.5 flex items-center justify-center gap-2 shrink-0">
+                                <i class="fa-solid fa-play"></i>
+                                <span>เล่นบทบาทสมมุติ</span>
+                            </button>
+                        </div>
+
+                        <!-- Secondary Actions -->
+                        <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100">
+                            <button onclick="copyResultSummary()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-medium transition flex items-center gap-2">
+                                <i class="fa-regular fa-copy"></i> คัดลอกผลลัพธ์
+                            </button>
+                            <button onclick="navigateTo('quiz-select')" class="px-4 py-2.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-sm font-semibold transition flex items-center gap-2">
+                                <i class="fa-solid fa-rotate-left"></i> ทำแบบสอบถามอื่น
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== SCREEN 4B: โหมดเล่นบทบาทสมมุติแบบ Visual Novel ==================== -->
+            <section id="screen-roleplay" class="hidden fade-in glass-card rounded-3xl shadow-xl p-4 sm:p-6 max-w-4xl mx-auto">
+                <!-- Roleplay Active Stage (Visual Novel Mode) -->
+                <div id="roleplay-active-view" class="space-y-3">
+                    <!-- Visual Novel Viewport -->
+                    <div id="vn-stage" class="vn-stage rounded-2xl shadow-2xl bg-slate-900 border border-slate-700/80 flex flex-col justify-between">
+                        <!-- 1. Scene Background Layer (Dynamic SVG) -->
+                        <div id="vn-bg-layer" class="absolute inset-0 z-0 pointer-events-none"></div>
+
+                        <!-- 2. Top HUD Bar -->
+                        <div class="relative z-20 flex flex-wrap items-center justify-between gap-2 p-3 sm:p-4 bg-gradient-to-b from-slate-950/75 via-slate-950/35 to-transparent">
+                            <div class="flex items-center gap-2">
+                                <span id="rp-step-badge" class="px-3 py-1 rounded-full bg-indigo-600/90 text-white text-xs font-bold shadow">
+                                    ฉากที่ 1 / 3
+                                </span>
+                                <span id="vn-location-badge" class="px-3 py-1 rounded-full bg-slate-900/75 border border-white/20 text-slate-100 text-xs font-medium backdrop-blur-sm">
+                                    <i class="fa-solid fa-location-dot text-amber-400 mr-1"></i> สถานที่
+                                </span>
+                            </div>
+
+                            <div class="flex items-center gap-2">
+                                <div class="px-3 py-1 rounded-full bg-slate-900/75 border border-white/20 text-amber-300 text-xs font-bold backdrop-blur-sm flex items-center gap-1.5" title="คะแนนความประทับใจ">
+                                    <i class="fa-solid fa-star"></i>
+                                    <span id="vn-score-display">0 / 6</span>
+                                </div>
+                                <button type="button" id="vn-mute-btn" onclick="toggleVnSound()" class="w-8 h-8 rounded-full bg-slate-900/75 hover:bg-slate-800 border border-white/20 text-white text-xs flex items-center justify-center transition" title="เปิด/ปิดเสียงเอฟเฟกต์">
+                                    <i class="fa-solid fa-volume-high"></i>
+                                </button>
+                                <button type="button" onclick="exitVisualNovel()" class="px-3 py-1 rounded-full bg-rose-600/85 hover:bg-rose-600 text-white text-xs font-medium transition">
+                                    ออก
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- 3. Character Sprite Layer -->
+                        <div class="relative z-10 flex-1 flex items-end justify-center pointer-events-none px-4 pt-2">
+                            <div id="vn-character-container" class="vn-sprite-wrap w-48 sm:w-56 h-52 sm:h-60 flex items-end justify-center drop-shadow-2xl">
+                                <!-- Populated dynamically with expressive SVG character -->
+                            </div>
+                        </div>
+
+                        <!-- 4. Floating Choice Overlay (Shown when player must decide) -->
+                        <div id="vn-choices-overlay" class="hidden absolute inset-0 z-30 bg-slate-950/55 backdrop-blur-[2px] flex flex-col items-center justify-center p-4 sm:p-8 fade-in">
+                            <div class="w-full max-w-xl space-y-3">
+                                <div class="text-center mb-2">
+                                    <span class="inline-block px-3.5 py-1 rounded-full bg-amber-400 text-slate-900 text-xs font-bold shadow">
+                                        <i class="fa-solid fa-code-branch mr-1"></i> เลือกการตัดสินใจของคุณ
+                                    </span>
+                                </div>
+                                <div id="rp-choices-container" class="space-y-2.5">
+                                    <!-- Choice buttons injected by JS -->
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 5. Floating Score Feedback Toast inside VN -->
+                        <div id="vn-score-pop" class="hidden absolute top-16 left-1/2 -translate-x-1/2 z-30 px-4 py-1.5 rounded-full text-xs font-bold shadow-lg border backdrop-blur-md"></div>
+
+                        <!-- 6. Bottom Visual Novel Dialogue Box -->
+                        <div class="relative z-20 p-3 sm:p-4 pt-0">
+                            <div id="vn-dialogue-area" onclick="handleVnDialogueClick()" class="vn-dialogue-box rounded-2xl p-4 sm:p-5 cursor-pointer relative min-h-[124px] sm:min-h-[136px] flex flex-col justify-between transition hover:border-indigo-300/60">
+                                <!-- Speaker Nameplate -->
+                                <div id="vn-speaker-badge" class="absolute -top-4 left-4 px-4 py-1 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 text-white text-xs sm:text-sm font-bold shadow-md border border-white/25">
+                                    ผู้บรรยาย
+                                </div>
+
+                                <!-- Dialogue Text -->
+                                <p id="vn-dialogue-text" class="text-white text-sm sm:text-base leading-relaxed mt-1.5 pr-4 font-light"></p>
+
+                                <!-- Continue Prompt -->
+                                <div class="flex items-center justify-between mt-2 pt-1">
+                                    <span id="vn-career-sublabel" class="text-[11px] text-indigo-300/80 font-medium"></span>
+                                    <span id="vn-continue-hint" class="text-xs text-amber-300 font-semibold flex items-center gap-1.5">
+                                        <span>แตะเพื่อไปต่อ</span>
+                                        <i class="fa-solid fa-caret-down vn-next-arrow text-sm"></i>
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Subtle VN Helper Bar -->
+                    <div class="flex items-center justify-between text-xs text-slate-500 px-1">
+                        <span><i class="fa-solid fa-gamepad text-indigo-500 mr-1"></i> โหมด Visual Novel: คลิกหรือแตะที่กล่องข้อความเพื่ออ่านบทสนทนาต่อ</span>
+                        <span id="rp-career-title" class="font-semibold text-indigo-600 hidden sm:inline">อาชีพ</span>
+                    </div>
+                </div>
+
+                <!-- Roleplay Complete & Career ID Card View -->
+                <div id="roleplay-complete-view" class="hidden text-center space-y-6">
+                    <div>
+                        <div class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 text-3xl mb-3">
+                            <i class="fa-solid fa-award"></i>
+                        </div>
+                        <h3 class="text-2xl font-bold text-slate-800">จบภารกิจบทบาทสมมุติ!</h3>
+                        <p id="rp-final-score-text" class="text-sm text-slate-600 mt-1"></p>
+                    </div>
+
+                    <!-- Virtual Career ID Card -->
+                    <div class="max-w-md mx-auto rounded-3xl bg-gradient-to-br from-indigo-900 via-purple-900 to-slate-900 text-white p-6 shadow-2xl text-left relative overflow-hidden border border-white/20">
+                        <div class="absolute -right-8 -top-8 w-32 h-32 bg-pink-500/30 rounded-full blur-xl"></div>
+                        <div class="flex items-center justify-between border-b border-white/15 pb-3 mb-4">
+                            <span class="text-xs font-bold tracking-widest uppercase text-indigo-300">WHO AM I • ROLEPLAY PASS</span>
+                            <span id="id-card-stars" class="text-amber-400 text-sm">⭐⭐⭐</span>
+                        </div>
+                        <div class="flex items-center gap-4">
+                            <div id="id-card-avatar" class="w-16 h-16 rounded-2xl bg-white/15 backdrop-blur-sm flex items-center justify-center text-3xl border border-white/20">
+                                🧑‍🚀
+                            </div>
+                            <div>
+                                <p class="text-xs text-indigo-200">ผู้สวมบทบาท</p>
+                                <h4 id="id-card-name" class="text-lg font-bold leading-tight">ชื่อผู้ใช้งาน</h4>
+                                <p id="id-card-career" class="text-sm text-amber-300 font-semibold mt-0.5">นักพัฒนาซอฟต์แวร์</p>
+                            </div>
+                        </div>
+                        <div class="mt-5 pt-3 border-t border-white/15 flex items-center justify-between text-[11px] text-indigo-200">
+                            <span id="id-card-rank">ระดับ: มืออาชีพตัวจริง</span>
+                            <span id="id-card-date">วันที่ออกบัตร</span>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap justify-center gap-3 pt-2">
+                        <button onclick="navigateTo('result')" class="px-5 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-sm transition">
+                            ดูรายละเอียดอาชีพ
+                        </button>
+                        <button onclick="navigateTo('quiz-select')" class="px-5 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm shadow-md transition">
+                            ทำแบบสอบถามอื่นต่อ
+                        </button>
+                        <button onclick="openExitModal()" class="px-5 py-3 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 font-medium text-sm transition">
+                            ปิดแอป
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== SCREEN 5: ปิดแอป (Exit / Goodbye Screen) ==================== -->
+            <section id="screen-exit" class="hidden fade-in glass-card rounded-3xl shadow-xl p-8 sm:p-12 text-center max-w-lg mx-auto">
+                <div class="w-20 h-20 mx-auto mb-5 rounded-full bg-indigo-100 text-indigo-600 flex items-center justify-center text-4xl">
+                    <i class="fa-solid fa-hand-sparkles"></i>
+                </div>
+                <h2 class="text-2xl sm:text-3xl font-bold text-slate-800 mb-2">ปิดแอปพลิเคชันเรียบร้อย</h2>
+                <p class="text-slate-600 text-sm sm:text-base mb-6 leading-relaxed">
+                    ขอบคุณที่ร่วมค้นหาตัวตนและเล่นบทบาทสมมุติกับ <span class="font-bold text-indigo-600">WHO AM I</span><br>
+                    ขอให้คุณประสบความสำเร็จในเส้นทางอาชีพที่ใฝ่ฝันนะครับ!
+                </p>
+                <div class="bg-slate-50 rounded-2xl p-4 mb-6 text-xs text-slate-500">
+                    <p class="font-semibold text-slate-700 mb-1">พัฒนาโดย</p>
+                    <p>นายณัฐวุฒิ พรหมประเสริฐ (30) • น.ส.มนัสนันท์ สิรธนพงศ์ (36) • น.ส.รุ่งอรุณ รุ่งแจ้ง (40)</p>
+                </div>
+                <button onclick="reopenApp()" class="px-7 py-3.5 rounded-2xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-semibold shadow-md transition">
+                    <i class="fa-solid fa-rotate-right mr-1.5"></i> เปิดแอปอีกครั้ง
+                </button>
+            </section>
+
+        </div>
+    </main>
+
+    <!-- ==================== MODAL: Database Viewer (ฐานข้อมูลแอป) ==================== -->
+    <div id="modal-database" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl shadow-2xl w-full max-w-3xl max-h-[85vh] flex flex-col overflow-hidden fade-in">
+            <!-- Modal Header -->
+            <div class="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-indigo-100 text-indigo-600 flex items-center justify-center">
+                        <i class="fa-solid fa-database"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-slate-800">ฐานข้อมูลแอป WHO AM I</h3>
+                        <p class="text-xs text-slate-500">จัดเก็บ: แบบสอบถาม • ชื่ออาชีพ • ผลลัพธ์ที่ได้จากแบบสอบถาม</p>
+                    </div>
+                </div>
+                <button onclick="closeDatabaseModal()" class="w-9 h-9 rounded-xl hover:bg-slate-200 text-slate-500 flex items-center justify-center transition">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <!-- Tabs -->
+            <div class="px-6 pt-3 bg-white border-b border-slate-100 flex gap-2 overflow-x-auto">
+                <button id="tab-btn-results" onclick="switchDbTab('results')" class="px-4 py-2.5 text-sm font-semibold border-b-2 border-indigo-600 text-indigo-600 whitespace-nowrap">
+                    <i class="fa-solid fa-chart-pie mr-1.5"></i>ผลลัพธ์แบบสอบถาม
+                </button>
+                <button id="tab-btn-careers" onclick="switchDbTab('careers')" class="px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap">
+                    <i class="fa-solid fa-briefcase mr-1.5"></i>ตารางชื่ออาชีพ
+                </button>
+                <button id="tab-btn-quizzes" onclick="switchDbTab('quizzes')" class="px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap">
+                    <i class="fa-solid fa-clipboard-list mr-1.5"></i>ตารางแบบสอบถาม
+                </button>
+            </div>
+
+            <!-- Tab Content -->
+            <div id="db-modal-content" class="p-6 overflow-y-auto flex-1 bg-slate-50/50 space-y-3">
+                <!-- Populated dynamically -->
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL: Exit Confirmation (ยืนยันการปิดแอป) ==================== -->
+    <div id="modal-exit" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl shadow-2xl w-full max-w-sm p-6 text-center fade-in">
+            <div class="w-14 h-14 mx-auto mb-4 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center text-2xl">
+                <i class="fa-solid fa-power-off"></i>
+            </div>
+            <h3 class="text-xl font-bold text-slate-800 mb-1.5">ต้องการปิดแอปหรือไม่?</h3>
+            <p class="text-sm text-slate-500 mb-6">คุณสามารถกลับมาเปิดแอปและทำแบบสอบถามใหม่ได้ทุกเมื่อ</p>
+            <div class="flex gap-3">
+                <button onclick="closeExitModal()" class="flex-1 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium transition">
+                    ยกเลิก
+                </button>
+                <button onclick="confirmExitApp()" class="flex-1 py-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-semibold shadow-md transition">
+                    ปิดแอป
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== Toast Notification ==================== -->
+    <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden bg-slate-800 text-white px-5 py-3 rounded-2xl shadow-xl text-sm font-medium flex items-center gap-2.5">
+        <i class="fa-solid fa-circle-check text-emerald-400"></i>
+        <span id="toast-message">ดำเนินการสำเร็จ</span>
+    </div>
+
+    <!-- ==================== JavaScript Application Logic ==================== -->
+    <script>
+        /**
+         * ====================================================================
+         * 1. IN-MEMORY DATABASE (ฐานข้อมูลของแอป WHO AM I)
+         * ประกอบด้วย 3 ตารางหลักตามใบงาน:
+         *  - DB_CAREERS: ชื่ออาชีพ รายละเอียด และบทบาทสมมุติ
+         *  - DB_QUIZZES: ชุดแบบสอบถามและคำถาม
+         *  - DB_RESULTS: ผลลัพธ์ที่ได้จากแบบสอบถามของผู้ใช้งาน
+         * ====================================================================
+         */
+
+        const DB_CAREERS = {
+            tech: {
+                id: 'tech',
+                name: 'นักพัฒนาซอฟต์แวร์ & AI',
+                enName: 'Software & AI Developer',
+                icon: '💻',
+                category: 'เทคโนโลยีและนวัตกรรม',
+                description: 'คุณเป็นคนชอบคิดวิเคราะห์ แก้ปัญหาอย่างเป็นระบบ และสนุกกับการสร้างสรรค์เครื่องมือดิจิทัลใหม่ๆ อาชีพนักพัฒนาซอฟต์แวร์จะเปิดโอกาสให้คุณสร้างแอปพลิเคชัน เว็บไซต์ หรือระบบปัญญาประดิษฐ์ที่ช่วยอำนวยความสะดวกให้ผู้คนทั่วโลก',
+                skills: ['การคิดเชิงตรรกะและแก้ปัญหา', 'การเขียนโปรแกรมและการออกแบบระบบ', 'การเรียนรู้เทคโนโลยีใหม่ได้รวดเร็ว'],
+                workStyle: 'ทำงานร่วมกับทีม Tech แบบยืดหยุ่น สามารถทำงานได้ทั้งในออฟฟิศและ Work from Anywhere',
+                salary: 'รายได้เริ่มต้นโดยประมาณ: 28,000 - 55,000+ บาท/เดือน',
+                roleplay: [
+                    {
+                        location: 'ออฟฟิศฝ่ายพัฒนาซอฟต์แวร์ ชั้น 12',
+                        speaker: 'พี่ต้น (หัวหน้าทีม Tech)',
+                        avatarRole: 'tech',
+                        mood: 'worried',
+                        introLines: [
+                            { speaker: 'ผู้บรรยาย', mood: 'worried', text: 'เช้าวันจันทร์ที่แสนวุ่นวาย... เสียงแจ้งเตือนระบบดังระงมทั่วห้องทำงาน ก่อนงานเปิดตัวแอปใหญ่เพียง 2 ชั่วโมง!' },
+                            { speaker: 'พี่ต้น (หัวหน้าทีม Tech)', mood: 'worried', text: '"{playerName}! แย่แล้ว แอปหลักของเราเกิดอาการค้าง (Bug) กะทันหัน ลูกค้ากำลังจะเข้างานเปิดตัวแล้ว เราจะจัดการยังไงดี?"' }
+                        ],
+                        choices: [
+                            { text: 'รีบเปิดดู Error Log เพื่อหาสาเหตุที่แท้จริง และแบ่งงานกับทีมแก้จุดสำคัญก่อน', score: 2, reactionMood: 'happy', reactionLine: '"เยี่ยมมาก {playerName}! ตั้งสติได้เร็วและวิเคราะห์จาก Error Log แบบนี้ เราแก้ทันเวลาเปิดตัวแน่นอน!"' },
+                            { text: 'ลองสุ่มแก้โค้ดไปเรื่อยๆ เผื่อมันจะหายค้างเอง', score: 0, reactionMood: 'surprised', reactionLine: '"เดี๋ยวก่อน! การสุ่มแก้โค้ดอาจทำให้เกิด Bug ใหม่เพิ่มนะ ลองเช็ก Error Log อย่างเป็นระบบก่อนดีกว่า!"' },
+                            { text: 'แจ้งทีมให้เลื่อนงานเปิดตัวออกไปก่อนโดยยังไม่ตรวจสอบ', score: 1, reactionMood: 'neutral', reactionLine: '"การสื่อสารกับทีมก็สำคัญนะ แต่เราควรตรวจสอบขนาดปัญหาก่อนตัดสินใจเลื่อนงานเปิดตัวใหญ่"' }
+                        ]
+                    },
+                    {
+                        location: 'ห้องประชุมออนไลน์กับลูกค้า',
+                        speaker: 'คุณแพรว (ตัวแทนลูกค้า)',
+                        avatarRole: 'business',
+                        mood: 'neutral',
+                        introLines: [
+                            { speaker: 'ผู้บรรยาย', mood: 'neutral', text: 'หลังจากเปิดตัวแอปสำเร็จ คุณเข้าประชุมเพื่อรับฟังความต้องการเพิ่มเติมจากลูกค้ารายใหญ่' },
+                            { speaker: 'คุณแพรว (ตัวแทนลูกค้า)', mood: 'happy', text: '"น้อง {playerName} คะ พี่อยากเพิ่มระบบ AI แชทบอทแบบซับซ้อนมากๆ ขอเสร็จภายในพรุ่งนี้เลยได้ไหมคะ?"' }
+                        ],
+                        choices: [
+                            { text: 'รับปากไปก่อนเดี๋ยวค่อยอดนอนทำให้เสร็จ', score: 1, reactionMood: 'worried', reactionLine: '"พี่ดีใจที่น้องตั้งใจนะ แต่ถ้าเร่งเกินไปจนระบบรวนหรือน้องหมดไฟ พี่ว่าไม่คุ้มเลยนะ"' },
+                            { text: 'อธิบายขั้นตอนอย่างสุภาพ และเสนอเวอร์ชันแรก (MVP) ที่ทำได้จริงในเวลาที่กำหนด', score: 2, reactionMood: 'proud', reactionLine: '"ฟังดูมีเหตุผลมากเลยค่ะ! งั้นเราเริ่มจากเวอร์ชัน MVP ตามที่ {playerName} เสนอก่อนเลยนะคะ มืออาชีพสุดๆ!"' },
+                            { text: 'ปฏิเสธทันทีว่าทำไม่ได้แน่นอน', score: 0, reactionMood: 'worried', reactionLine: '"อุ๊ย... ฟังดูใจร้ายจังเลยนะคะ ถ้าลองช่วยเสนอทางเลือกอื่นแทน พี่น่าจะสบายใจกว่านี้นะ"' }
+                        ]
+                    },
+                    {
+                        location: 'มุมโค้ดดิ้งส่วนตัว ยามบ่าย',
+                        speaker: 'พี่ต้น (หัวหน้าทีม Tech)',
+                        avatarRole: 'tech',
+                        mood: 'happy',
+                        introLines: [
+                            { speaker: 'ผู้บรรยาย', mood: 'happy', text: 'คุณเพิ่งคิดค้นอัลกอริทึมใหม่ที่ทำให้ระบบทำงานเร็วขึ้นถึง 3 เท่า! เพื่อนร่วมทีมต่างตื่นเต้นกันใหญ่' },
+                            { speaker: 'พี่ต้น (หัวหน้าทีม Tech)', mood: 'happy', text: '"สุดยอดเลย {playerName}! โค้ดนี้เร็วขึ้นมากจริงๆ นายจะทำขั้นตอนไหนต่อก่อนปล่อยขึ้นระบบจริง?"' }
+                        ],
+                        choices: [
+                            { text: 'เขียนชุดทดสอบ (Unit Test) ให้มั่นใจว่าปลอดภัย แล้วแชร์ความรู้ให้เพื่อนร่วมทีม', score: 2, reactionMood: 'proud', reactionLine: '"สมบูรณ์แบบ! ทั้งรอบคอบเรื่องคุณภาพและแบ่งปันทีม นี่แหละว่าที่ Tech Lead ตัวจริง!"' },
+                            { text: 'อัปขึ้นระบบจริงทันทีโดยไม่ทดสอบ เพราะมั่นใจมาก', score: 0, reactionMood: 'surprised', reactionLine: '"ใจเย็นๆ! ต่อให้เก่งแค่ไหน โค้ดทุกบรรทัดต้องผ่านการทดสอบก่อนขึ้นระบบจริงเสมอนะ!"' },
+                            { text: 'เก็บเทคนิคไว้ใช้คนเดียวไม่บอกใครในทีม', score: 1, reactionMood: 'neutral', reactionLine: '"เก่งคนเดียวก็ไปได้เร็ว แต่ถ้าแบ่งปันกันทั้งทีม เราจะสร้างผลงานที่ยิ่งใหญ่กว่าเดิมเยอะเลยนะ"' }
+                        ]
+                    }
+                ]
+            },
+            creative: {
+                id: 'creative',
+                name: 'นักออกแบบสื่อสร้างสรรค์ & คอนเทนต์',
+                enName: 'Creative Designer & Content Creator',
+                icon: '🎨',
+                category: 'ศิลปะ สื่อสาร และความคิดสร้างสรรค์',
+                description: 'คุณมีจินตนาการที่กว้างไกล ช่างสังเกต มีรสนิยมด้านภาพ สีสัน หรือการเล่าเรื่อง อาชีพสายครีเอทีฟและคอนเทนต์จะช่วยให้คุณได้ถ่ายทอดไอเดียแปลกใหม่ สร้างแรงบันดาลใจ และสื่อสารกับผู้คนได้อย่างทรงพลัง',
+                skills: ['ความคิดสร้างสรรค์และการเล่าเรื่อง', 'การออกแบบกราฟิก/วิดีโอ/UX-UI', 'การจับเทรนด์และความเข้าใจผู้ชม'],
+                workStyle: 'ทำงานในสตูดิโอ เอเจนซี่ หรือเป็นฟรีแลนซ์/ครีเอเตอร์อิสระที่สร้างผลงานในสไตล์ของตัวเอง',
+                salary: 'รายได้เริ่มต้นโดยประมาณ: 22,000 - 45,000+ บาท/เดือน',
+                roleplay: [
+                    {
+                        location: 'สตูดิโอครีเอทีฟ ย่านอารีย์',
+                        speaker: 'พี่มิ้นท์ (Creative Director)',
+                        avatarRole: 'creative',
+                        mood: 'neutral',
+                        introLines: [
+                            { speaker: 'ผู้บรรยาย', mood: 'neutral', text: 'มีแบรนด์ขนมวัยรุ่นติดต่อจ้างสตูดิโอของคุณออกแบบแคมเปญใหม่ แต่ส่งบรีฟมาสั้นมากว่า "ขอแบบปังๆ ทันสมัย"' },
+                            { speaker: 'พี่มิ้นท์ (Creative Director)', mood: 'worried', text: '"{playerName} บรีฟลูกค้าสั้นแค่นี้เอง เราจะเริ่มโปรเจกต์นี้กันยังไงดี?"' }
+                        ],
+                        choices: [
+                            { text: 'นัดคุยซักถามกลุ่มเป้าหมาย บุคลิกแบรนด์ และทำ Moodboard ให้ลูกค้าเลือกทิศทาง', score: 2, reactionMood: 'proud', reactionLine: '"ไอเดียเริ่ดมาก {playerName}! ตีโจทย์ให้ชัดและทำ Moodboard แบบนี้ ลูกค้าต้องชอบและไม่แก้งานเยอะแน่นอน!"' },
+                            { text: 'ลงมือออกแบบตามใจชอบทันที 1 แบบแล้วส่งเลย', score: 0, reactionMood: 'worried', reactionLine: '"เสี่ยงมากเลยนะ ถ้าไม่ตรงใจลูกค้าเราจะเสียเวลาแก้ใหม่ทั้งหมด คุยให้ชัดก่อนดีกว่า!"' },
+                            { text: 'ก๊อปปี้ไอเดียจากโฆษณาดังๆ แล้วเปลี่ยนแค่ชื่อแบรนด์', score: 0, reactionMood: 'surprised', reactionLine: '"ไม่ได้เด็ดขาด! นักออกแบบมืออาชีพต้องเคารพลิขสิทธิ์และสร้างเอกลักษณ์ของตัวเองนะ"' }
+                        ]
+                    },
+                    {
+                        location: 'ห้องตัดต่อและดูฟีดแบ็กออนไลน์',
+                        speaker: 'พี่มิ้นท์ (Creative Director)',
+                        avatarRole: 'creative',
+                        mood: 'worried',
+                        introLines: [
+                            { speaker: 'ผู้บรรยาย', mood: 'worried', text: 'คลิปวิดีโอที่คุณตั้งใจตัดต่ออย่างหนักเพิ่งถูกเผยแพร่ออกไป แต่มีผู้ชมคอมเมนต์ติเรื่องเสียงพูดที่เบาเกินไป' },
+                            { speaker: 'พี่มิ้นท์ (Creative Director)', mood: 'neutral', text: '"เห็นคอมเมนต์เรื่องเสียงพูดหรือยัง {playerName}? เราจะรับมือกับคอมเมนต์นี้ยังไงดี?"' }
+                        ],
+                        choices: [
+                            { text: 'ขอบคุณคำแนะนำอย่างสุภาพ และนำไปปรับปรุงระบบเสียงในคลิปถัดไปทันที', score: 2, reactionMood: 'happy', reactionLine: '"ทัศนคติยอดเยี่ยมมาก! การเปิดรับ Feedback อย่างสร้างสรรค์จะทำให้ผู้ชมรักช่องเรามากขึ้น!"' },
+                            { text: 'ลบคอมเมนต์ทิ้งและเลิกทำคลิปไปเลย', score: 0, reactionMood: 'worried', reactionLine: '"อย่าเพิ่งท้อสิ! คำติชมที่สร้างสรรค์คือของขวัญที่ช่วยให้ผลงานเราเก่งขึ้นนะ"' },
+                            { text: 'ตอบโต้กลับอย่างดุเดือดว่าทำไมไม่เร่งเสียงลำโพงเอง', score: 0, reactionMood: 'surprised', reactionLine: '"ใจเย็นๆ นะ! การใช้อารมณ์โต้ตอบจะทำให้เสียภาพลักษณ์แบรนด์ได้ รักษาความสุภาพไว้ดีกว่า"' }
+                        ]
+                    },
+                    {
+                        location: 'โต๊ะออกแบบ ใกล้ถึงวันส่งงาน',
+                        speaker: 'เพื่อนร่วมทีมกราฟิก',
+                        avatarRole: 'creative',
+                        mood: 'worried',
+                        introLines: [
+                            { speaker: 'ผู้บรรยาย', mood: 'worried', text: 'ใกล้ถึงกำหนดส่งงานสำคัญ แต่จู่ๆ คุณก็เกิดอาการ "ไอเดียตัน" มองหน้าจอว่างๆ มาพักใหญ่แล้ว' },
+                            { speaker: 'เพื่อนร่วมทีมกราฟิก', mood: 'neutral', text: '"เฮ้ย {playerName} ดูเครียดๆ นะ คิดงานไม่ออกเหรอ? จะลองแก้สถานการณ์ยังไงดี?"' }
+                        ],
+                        choices: [
+                            { text: 'พักสายตา 15 นาที ออกไปเดินเปลี่ยนบรรยากาศ ดูงานศิลปะ หรือแลกเปลี่ยนไอเดียกับเพื่อน', score: 2, reactionMood: 'happy', reactionLine: '"ป่ะ! ไปเดินสูดอากาศหาแรงบันดาลใจกัน สมองโล่งเมื่อไหร่ไอเดียเจ๋งๆ มาแน่นอน!"' },
+                            { text: 'นั่งจ้องหน้าจอว่างๆ ต่อไปอีก 5 ชั่วโมงโดยไม่ขยับไปไหน', score: 1, reactionMood: 'worried', reactionLine: '"ฝืนกดดันตัวเองแบบนั้นยิ่งตื้อนะ ลองพักสมองสั้นๆ ดูอาจจะคิดออกเร็วกว่าก็ได้"' },
+                            { text: 'เทงานและไม่ส่งลูกค้าตามนัด', score: 0, reactionMood: 'surprised', reactionLine: '"เฮ้ย ไม่ได้นะ! ความรับผิดชอบต่อ Deadline คือหัวใจของสายงานครีเอทีฟเลย!"' }
+                        ]
+                    }
+                ]
+            },
+            health: {
+                id: 'health',
+                name: 'บุคลากรทางการแพทย์และจิตวิทยา',
+                enName: 'Healthcare & Psychology Specialist',
+                icon: '🩺',
+                category: 'สุขภาพ การดูแล และการช่วยเหลือสังคม',
+                description: 'คุณเป็นคนมีจิตใจโอบอ้อมอารี ชอบช่วยเหลือผู้อื่น มีความละเอียดรอบคอบ และรับฟังคนรอบข้างได้ดี อาชีพสายแพทย์ พยาบาล เภสัชกร หรือนักจิตวิทยา จะทำให้คุณได้ใช้ความเมตตาและความรู้เพื่อเปลี่ยนชีวิตผู้คนให้ดีขึ้น',
+                skills: ['ความเห็นอกเห็นใจและการรับฟัง (Empathy)', 'ความละเอียดรอบคอบและการตัดสินใจภายใต้ความกดดัน', 'ความรู้ด้านวิทยาศาสตร์สุขภาพและการสื่อสาร'],
+                workStyle: 'ปฏิบัติงานในโรงพยาบาล คลินิก ศูนย์ให้คำปรึกษา หรือองค์กรด้านสาธารณสุข',
+                salary: 'รายได้เริ่มต้นโดยประมาณ: 25,000 - 60,000+ บาท/เดือน',
+                roleplay: [
+                    {
+                        location: 'ห้องตรวจและให้คำปรึกษา โรงพยาบาล',
+                        speaker: 'น้องข้าวฟ่าง (ผู้ป่วยวัยรุ่น)',
+                        avatarRole: 'health',
+                        mood: 'worried',
+                        introLines: [
+                            { speaker: 'ผู้บรรยาย', mood: 'worried', text: 'มีผู้ป่วยวัยรุ่นเข้ามารับคำปรึกษาด้วยสีหน้าวิตกกังวล มือสั่น และไม่ยอมสบตาเพราะกลัวการรักษา' },
+                            { speaker: 'น้องข้าวฟ่าง (ผู้ป่วยวัยรุ่น)', mood: 'worried', text: '"คือ... หนูกลัวมากเลยค่ะ คุณหมอ {playerName}... มันจะเจ็บไหมคะ?"' }
+                        ],
+                        choices: [
+                            { text: 'ยิ้มอย่างอบอุ่น ใช้ภาษาที่เข้าใจง่าย ค่อยๆ รับฟัง และอธิบายขั้นตอนอย่างอ่อนโยน', score: 2, reactionMood: 'happy', reactionLine: '"ขอบคุณนะคะ... พอคุณ {playerName} อธิบายอย่างใจเย็นแบบนี้ หนูรู้สึกสบายใจขึ้นเยอะเลยค่ะ!"' },
+                            { text: 'รีบพูดเสียงดังว่าไม่ต้องกลัว คนอื่นก็ทำกันทั้งนั้น', score: 0, reactionMood: 'surprised', reactionLine: '"ฮือ... หนูยิ่งกลัวกว่าเดิมอีกค่ะ... (ผู้ป่วยรู้สึกไม่ปลอดภัย ควรใช้ความอ่อนโยนนะ)"' },
+                            { text: 'ส่งเอกสารให้ไปอ่านเองแล้วรีบเรียกคิวถัดไป', score: 0, reactionMood: 'worried', reactionLine: '"เอ่อ... หนูยังอ่านไม่เข้าใจเลยค่ะ... (การใส่ใจความรู้สึกผู้ป่วยสำคัญมากนะ)"' }
+                        ]
+                    },
+                    {
+                        location: 'เคาน์เตอร์พยาบาล แผนกผู้ป่วยนอก',
+                        speaker: 'พี่ฟ้า (หัวหน้าฝ่ายการแพทย์)',
+                        avatarRole: 'health',
+                        mood: 'neutral',
+                        introLines: [
+                            { speaker: 'ผู้บรรยาย', mood: 'neutral', text: 'ระหว่างเข้าเวรที่มีคนไข้รอคิวจำนวนมาก สายตาของคุณสังเกตเห็นขนาดยาในใบสั่งยาดูผิดปกติเล็กน้อย' },
+                            { speaker: 'พี่ฟ้า (หัวหน้าฝ่ายการแพทย์)', mood: 'worried', text: '"คิวคนไข้เริ่มยาวแล้วนะ {playerName} มีอะไรติดขัดตรงใบสั่งยานี้หรือเปล่า?"' }
+                        ],
+                        choices: [
+                            { text: 'หยุดตรวจสอบซ้ำทันที และรีบประสานงานกับแพทย์หรือเภสัชกรเพื่อยืนยันก่อนให้ยา', score: 2, reactionMood: 'proud', reactionLine: '"รอบคอบมาก {playerName}! ดีนะที่เธอสังเกตเห็นก่อน ความปลอดภัยของผู้ป่วยต้องมาก่อนเสมอ!"' },
+                            { text: 'ปล่อยผ่านไปเพราะคนไข้รอคิวเยอะมาก เดี๋ยวจะช้า', score: 0, reactionMood: 'surprised', reactionLine: '"อันตรายมาก! ในสายสุขภาพ ความผิดพลาดเพียงเล็กน้อยอาจกระทบต่อชีวิตผู้ป่วยได้เลยนะ"' },
+                            { text: 'เดาปริมาณยาเองโดยไม่ถามใคร', score: 0, reactionMood: 'surprised', reactionLine: '"ห้ามเดาเองเด็ดขาด! ต้องตรวจสอบตามมาตรฐานวิชาชีพและปรึกษาทีมทุกครั้งนะ"' }
+                        ]
+                    },
+                    {
+                        location: 'ห้องพักบุคลากร หลังออกเวร',
+                        speaker: 'พี่ฟ้า (หัวหน้าฝ่ายการแพทย์)',
+                        avatarRole: 'health',
+                        mood: 'happy',
+                        introLines: [
+                            { speaker: 'ผู้บรรยาย', mood: 'neutral', text: 'หลังจากทุ่มเทดูแลผู้คนมาตลอดทั้งสัปดาห์ คุณเริ่มรู้สึกเหนื่อยล้าทั้งร่างกายและจิตใจ' },
+                            { speaker: 'พี่ฟ้า (หัวหน้าฝ่ายการแพทย์)', mood: 'neutral', text: '"สัปดาห์นี้เคสหนักมากเลยนะ {playerName} ดูเธอเหนื่อยๆ วันหยุดนี้วางแผนดูแลตัวเองยังไงบ้าง?"' }
+                        ],
+                        choices: [
+                            { text: 'จัดเวลาพักผ่อน ออกกำลังกาย และพูดคุยผ่อนคลายกับครอบครัวหรือเพื่อนร่วมงาน', score: 2, reactionMood: 'happy', reactionLine: '"ดีมากเลย! ผู้ดูแลคนอื่นก็ต้องดูแลกายและใจของตัวเองให้แข็งแรงด้วย จะได้มีพลังไปดูแลคนไข้ต่อ!"' },
+                            { text: 'เก็บความเครียดไว้คนเดียวและรับเวรเพิ่มต่อไปเรื่อยๆ', score: 1, reactionMood: 'worried', reactionLine: '"ความทุ่มเทน่านับถือนะ แต่อย่าลืมพักผ่อนบ้าง ระวังภาวะหมดไฟ (Burnout) นะ"' },
+                            { text: 'ไประบายอารมณ์หงุดหงิดใส่ผู้ป่วยที่มาติดต่อ', score: 0, reactionMood: 'surprised', reactionLine: '"ไม่ได้นะ ต้องแยกอารมณ์ส่วนตัวออกจากหน้าที่ และหาวิธีคลายเครียดที่เหมาะสมกว่านี้"' }
+                        ]
+                    }
+                ]
+            },
+            business: {
+                id: 'business',
+                name: 'ผู้ประกอบการ & นักกลยุทธ์ธุรกิจ',
+                enName: 'Entrepreneur & Business Strategist',
+                icon: '🚀',
+                category: 'ธุรกิจ การบริหาร และการตลาด',
+                description: 'คุณมีความเป็นผู้นำ กล้าตัดสินใจ มองเห็นโอกาสใหม่ๆ อยู่เสมอ และชอบวางแผนเพื่อให้บรรลุเป้าหมาย อาชีพผู้ประกอบการ นักการตลาด หรือนักบริหารธุรกิจ จะเปิดเวทีให้คุณสร้างโปรเจกต์และนำพาทีมไปสู่ความสำเร็จ',
+                skills: ['ภาวะผู้นำและการบริหารจัดการ', 'การวางแผนกลยุทธ์และการตลาด', 'ทักษะการเจรจาต่อรองและการสื่อสาร'],
+                workStyle: 'บริหารธุรกิจของตนเอง สตาร์ทอัพ หรือทำงานในตำแหน่งวางแผนกลยุทธ์ในองค์กรชั้นนำ',
+                salary: 'รายได้เริ่มต้นโดยประมาณ: 25,000 - ไร้ขีดจำกัด (ตามผลประกอบการ)',
+                roleplay: [
+                    {
+                        location: 'หน้าร้านเครื่องดื่มเพื่อสุขภาพของคุณ',
+                        speaker: 'บอส (หุ้นส่วนธุรกิจ)',
+                        avatarRole: 'business',
+                        mood: 'worried',
+                        introLines: [
+                            { speaker: 'ผู้บรรยาย', mood: 'worried', text: 'ร้านเครื่องดื่มเพื่อสุขภาพที่คุณเปิดใหม่มียอดขายลดลงในเดือนที่ 2 เพราะมีร้านคู่แข่งมาเปิดใกล้ๆ' },
+                            { speaker: 'บอส (หุ้นส่วนธุรกิจ)', mood: 'worried', text: '"{playerName}! ยอดขายเราตกไป 20% เลยตั้งแต่ร้านนั้นมาเปิด เราจะวางแผนรับมือยังไงดี?"' }
+                        ],
+                        choices: [
+                            { text: 'สำรวจความต้องการลูกค้า ชูจุดเด่นที่แตกต่างของร้านเรา และจัดโปรโมชันสร้างความประทับใจ', score: 2, reactionMood: 'proud', reactionLine: '"เฉียบคมมาก {playerName}! แข่งด้วยคุณค่าและความเข้าใจลูกค้าแบบนี้ ร้านเราชนะขาดแน่นอน!"' },
+                            { text: 'ลดราคาลงจนขาดทุนเพื่อตัดราคาคู่แข่งให้เจ๊ง', score: 0, reactionMood: 'surprised', reactionLine: '"สงครามราคาจะทำให้เราเจ็บตัวหนักกว่าเดิมนะ! ลองหาจุดแข็งด้านคุณภาพดีกว่า"' },
+                            { text: 'ปิดร้านทันทีเพราะกลัวสู้ไม่ได้', score: 0, reactionMood: 'worried', reactionLine: '"อย่ายอมแพ้ง่ายๆ สิ! อุปสรรคคือบททดสอบของผู้ประกอบการ ลองปรับกลยุทธ์สู้ดูก่อน!"' }
+                        ]
+                    },
+                    {
+                        location: 'ห้องประชุมทีมการตลาด',
+                        speaker: 'บอส (หุ้นส่วนธุรกิจ)',
+                        avatarRole: 'business',
+                        mood: 'worried',
+                        introLines: [
+                            { speaker: 'ผู้บรรยาย', mood: 'worried', text: 'สมาชิกในทีม 2 คนมีความเห็นไม่ตรงกันเรื่องแนวทางโปรโมตสินค้า จนบรรยากาศในห้องประชุมเริ่มตึงเครียด' },
+                            { speaker: 'บอส (หุ้นส่วนธุรกิจ)', mood: 'worried', text: '"สองคนนั้นเถียงกันไม่หยุดเลย {playerName} ในฐานะหัวหน้าทีม เราควรจัดการยังไงดี?"' }
+                        ],
+                        choices: [
+                            { text: 'รับฟังเหตุผลทั้งสองฝ่ายอย่างเป็นกลาง แล้วชวนกันใช้ข้อมูลและเป้าหมายหลักมาตัดสินใจร่วมกัน', score: 2, reactionMood: 'happy', reactionLine: '"ภาวะผู้นำสุดยอดมาก! ทุกคนรู้สึกได้รับฟังและยอมรับการตัดสินใจด้วยข้อมูล บรรยากาศทีมดีขึ้นทันตาเลย!"' },
+                            { text: 'เลือกเข้าข้างคนที่สนิทด้วยมากกว่า', score: 0, reactionMood: 'surprised', reactionLine: '"ความไม่ยุติธรรมจะทำลายความเชื่อใจในทีมนะ ผู้นำต้องเป็นกลางเสมอ!"' },
+                            { text: 'เดินออกจากห้องประชุมปล่อยให้เถียงกันเอง', score: 0, reactionMood: 'worried', reactionLine: '"ถ้าผู้นำทิ้งทีมไปแบบนี้ ปัญหาจะยิ่งบานปลายนะ เราต้องช่วยคลี่คลายความขัดแย้ง"' }
+                        ]
+                    },
+                    {
+                        location: 'เวทีนำเสนอแผนธุรกิจ (Pitching Stage)',
+                        speaker: 'คุณธนา (นักลงทุน)',
+                        avatarRole: 'business',
+                        mood: 'neutral',
+                        introLines: [
+                            { speaker: 'ผู้บรรยาย', mood: 'happy', text: 'โอกาสทองมาถึงแล้ว! นักลงทุนสนใจให้ทุนขยายธุรกิจของคุณ แต่ให้เวลาพรีเซนต์ (Pitching) เพียง 3 นาที' },
+                            { speaker: 'คุณธนา (นักลงทุน)', mood: 'neutral', text: '"สวัสดีคุณ {playerName} ผมมีเวลาให้ 3 นาทีครับ เชิญนำเสนอเหตุผลที่ผมควรร่วมลงทุนได้เลย"' }
+                        ],
+                        choices: [
+                            { text: 'สรุปปัญหาลูกค้า จุดเด่นสินค้า แผนทำกำไร และศักยภาพทีมอย่างกระชับชัดเจน', score: 2, reactionMood: 'proud', reactionLine: '"ชัดเจนและทรงพลังมากคุณ {playerName}! โครงสร้างธุรกิจแข็งแกร่งแบบนี้ ผมตกลงร่วมลงทุนครับ!"' },
+                            { text: 'เล่าประวัติส่วนตัวตั้งแต่เด็กจนหมดเวลา 3 นาที', score: 0, reactionMood: 'worried', reactionLine: '"หมดเวลาแล้วครับ... ผมยังไม่รู้เลยว่าธุรกิจคุณทำกำไรยังไง ต้องเข้าประเด็นให้เร็วกว่านี้นะ"' },
+                            { text: 'อ่านตัวเลขในเอกสารยาวเหยียดโดยไม่สบตาผู้ฟัง', score: 1, reactionMood: 'neutral', reactionLine: '"ข้อมูลดีครับ แต่ถ้าสื่อสารด้วยความมั่นใจและสบตาผู้ฟัง จะสร้างความเชื่อมั่นได้มากกว่านี้"' }
+                        ]
+                    }
+                ]
+            },
+            science: {
+                id: 'science',
+                name: 'นักวิทยาศาสตร์ & นักอนุรักษ์สิ่งแวดล้อม',
+                enName: 'Scientist & Environmental Specialist',
+                icon: '🔬',
+                category: 'วิทยาศาสตร์ วิจัย และสิ่งแวดล้อม',
+                description: 'คุณมีความอยากรู้อยากเห็น ชอบตั้งคำถาม ทดลอง ค้นคว้าหาความจริง และใส่ใจต่อโลกและธรรมชาติ อาชีพนักวิทยาศาสตร์ นักวิจัย หรือนักสิ่งแวดล้อม จะให้คุณได้ค้นพบองค์ความรู้ใหม่ๆ เพื่อพัฒนาสังคมและโลกให้ยั่งยืน',
+                skills: ['กระบวนการคิดทางวิทยาศาสตร์และการวิจัย', 'การสังเกต วิเคราะห์ และสรุปผลข้อมูล', 'ความอดทนและความใส่ใจในรายละเอียด'],
+                workStyle: 'ทำงานในห้องปฏิบัติการ หน่วยงานวิจัย สถาบันการศึกษา หรือลงพื้นที่ภาคสนามทางธรรมชาติ',
+                salary: 'รายได้เริ่มต้นโดยประมาณ: 24,000 - 50,000+ บาท/เดือน',
+                roleplay: [
+                    {
+                        location: 'ห้องปฏิบัติการวิจัยทางวิทยาศาสตร์',
+                        speaker: 'ดร.นภา (หัวหน้าห้องแล็บ)',
+                        avatarRole: 'science',
+                        mood: 'neutral',
+                        introLines: [
+                            { speaker: 'ผู้บรรยาย', mood: 'worried', text: 'ผลการทดลองวิจัยชิ้นสำคัญที่คุณทำมาตลอด 2 สัปดาห์ ออกมา "ไม่ตรง" กับสมมติฐานที่ตั้งไว้เลย' },
+                            { speaker: 'ดร.นภา (หัวหน้าห้องแล็บ)', mood: 'neutral', text: '"ผลแล็บออกมาต่างจากที่เราคาดไว้เลยนะ {playerName} เธอคิดว่าจะจัดการกับข้อมูลชุดนี้ยังไง?"' }
+                        ],
+                        choices: [
+                            { text: 'บันทึกผลตามความเป็นจริง ตรวจสอบตัวแปรและขั้นตอน เพื่อวิเคราะห์หาสาเหตุที่แท้จริง', score: 2, reactionMood: 'proud', reactionLine: '"ยอดเยี่ยมมาก {playerName}! ความซื่อสัตย์ต่อข้อมูลคือจรรยาบรรณนักวิทยาศาสตร์ ผลที่ต่างออกไปอาจนำไปสู่การค้นพบใหม่ก็ได้!"' },
+                            { text: 'แอบแก้ตัวเลขผลทดลองให้ตรงกับที่อยากได้', score: 0, reactionMood: 'surprised', reactionLine: '"ห้ามทำเด็ดขาด! การบิดเบือนข้อมูลผิดจรรยาบรรณการวิจัยอย่างร้ายแรงนะ"' },
+                            { text: 'โยนผลการทดลองทิ้งและไม่บันทึกอะไรเลย', score: 0, reactionMood: 'worried', reactionLine: '"น่าเสียดายนะ ข้อมูลที่ไม่ตรงคาดก็มีความสำคัญมากในการต่อยอดงานวิจัยครั้งต่อไป"' }
+                        ]
+                    },
+                    {
+                        location: 'ริมแม่น้ำ ชุมชนต้นน้ำ',
+                        speaker: 'ดร.นภา (หัวหน้าห้องแล็บ)',
+                        avatarRole: 'science',
+                        mood: 'worried',
+                        introLines: [
+                            { speaker: 'ผู้บรรยาย', mood: 'worried', text: 'ชาวบ้านในชุมชนแจ้งว่าน้ำในแม่น้ำมีสีเปลี่ยนไปผิดปกติ ทีมของคุณจึงรีบลงพื้นที่เพื่อตรวจสอบ' },
+                            { speaker: 'ดร.นภา (หัวหน้าห้องแล็บ)', mood: 'worried', text: '"เรามาถึงจุดเกิดเหตุแล้ว {playerName} เธอจะเริ่มต้นขั้นตอนการตรวจสอบยังไงก่อนดี?"' }
+                        ],
+                        choices: [
+                            { text: 'เก็บตัวอย่างน้ำจากหลายจุดอย่างถูกวิธี สอบถามข้อมูลชาวบ้าน และนำกลับไปวิเคราะห์ในแล็บ', score: 2, reactionMood: 'happy', reactionLine: '"เป๊ะตามหลักวิทยาศาสตร์! เก็บข้อมูลครบทั้งภาคสนามและห้องแล็บแบบนี้ เราช่วยชุมชนได้ตรงจุดแน่นอน!"' },
+                            { text: 'มองด้วยตาเปล่าแล้วสรุปทันทีว่าปลอดภัยแน่นอน', score: 0, reactionMood: 'surprised', reactionLine: '"ไม่ได้นะ สารปนเปื้อนหลายชนิดมองไม่เห็นด้วยตาเปล่า ต้องตรวจด้วยเครื่องมือทางวิทยาศาสตร์เสมอ"' },
+                            { text: 'โพสต์ข่าวลือลงโซเชียลก่อนตรวจสอบข้อเท็จจริง', score: 0, reactionMood: 'worried', reactionLine: '"อาจทำให้ชาวบ้านตื่นตระหนกได้นะ นักวิทยาศาสตร์ต้องสื่อสารบนพื้นฐานของหลักฐานที่พิสูจน์แล้ว"' }
+                        ]
+                    },
+                    {
+                        location: 'ห้องเรียนรักษ์โลก โรงเรียนประถม',
+                        speaker: 'คุณครูประจำชั้น',
+                        avatarRole: 'science',
+                        mood: 'happy',
+                        introLines: [
+                            { speaker: 'ผู้บรรยาย', mood: 'happy', text: 'คุณได้รับเชิญไปเป็นวิทยากรให้ความรู้เรื่อง "การลดขยะพลาสติก" กับน้องๆ นักเรียนชั้นประถม' },
+                            { speaker: 'คุณครูประจำชั้น', mood: 'happy', text: '"น้องๆ ตื่นเต้นมากที่จะได้ฟังพี่นักวิทยาศาสตร์ {playerName} เล่าเรื่องรักษ์โลก จะนำเสนอแบบไหนดีคะ?"' }
+                        ],
+                        choices: [
+                            { text: 'ใช้ภาพประกอบน่ารักๆ เปรียบเทียบกับสิ่งใกล้ตัว และชวนทำกิจกรรมแยกขยะสนุกๆ', score: 2, reactionMood: 'proud', reactionLine: '"น้องๆ สนุกและเข้าใจง่ายมากเลยค่ะ! พี่ {playerName} เป็นนักสื่อสารวิทยาศาสตร์ที่เก่งจริงๆ!"' },
+                            { text: 'ใช้ศัพท์เคมีระดับปริญญาเอกตลอดการบรรยาย', score: 0, reactionMood: 'worried', reactionLine: '"อุ๊ย น้องๆ เริ่มทำหน้างงกันหมดแล้วค่ะ ควรปรับภาษาให้เหมาะกับวัยผู้ฟังนะคะ"' },
+                            { text: 'แจกเอกสารวิจัยหนา 50 หน้าให้ไปอ่านเอง', score: 0, reactionMood: 'surprised', reactionLine: '"เอกสารหนาไปหน่อยสำหรับเด็กประถมนะคะ ชวนทำกิจกรรมสนุกๆ น้องๆ จะจำได้ดีกว่าเยอะเลย"' }
+                        ]
+                    }
+                ]
+            }
+        };
+
+        const DB_QUIZZES = [
+            {
+                id: 'all-round',
+                title: 'แบบสอบถามค้นหาตัวตนรอบด้าน',
+                subtitle: 'เหมาะสำหรับทุกคนที่อยากรู้ว่าตัวเองเหมาะกับสายอาชีพไหนมากที่สุด',
+                icon: '🌟',
+                badge: 'ยอดนิยม',
+                colorClass: 'from-indigo-500 to-purple-600',
+                questions: [
+                    {
+                        q: 'ในวันหยุดสุดสัปดาห์ กิจกรรมใดที่คุณรู้สึกสนุกและทำได้นานโดยไม่เบื่อ?',
+                        options: [
+                            { text: 'ลองเล่นแอปใหม่ๆ ประกอบคอม หรือแก้โจทย์ปริศนาเกมวางแผน', career: 'tech' },
+                            { text: 'วาดรูป ถ่ายภาพ ตัดต่อวิดีโอ หรือแต่งห้องให้ดูสวยงาม', career: 'creative' },
+                            { text: 'อ่านบทความดูแลสุขภาพ หรือเป็นอาสาสมัครช่วยเหลือผู้อื่น', career: 'health' },
+                            { text: 'วางแผนขายของออนไลน์ หาไอเดียทำเงิน หรือจัดทริปให้เพื่อนๆ', career: 'business' },
+                            { text: 'ดูสารคดีธรรมชาติ ทดลองทำอาหารสูตรใหม่ หรือปลูกต้นไม้', career: 'science' }
+                        ]
+                    },
+                    {
+                        q: 'เมื่อต้องทำโครงงานกลุ่มกับเพื่อน คุณมักจะอาสารับหน้าที่ไหน?',
+                        options: [
+                            { text: 'คนจัดการระบบ เทคนิค เว็บไซต์ หรือทำข้อมูลตัวเลขให้เป๊ะ', career: 'tech' },
+                            { text: 'คนออกแบบสไลด์ โปสเตอร์ และคิดไอเดียพรีเซนต์ให้โดดเด่น', career: 'creative' },
+                            { text: 'คนคอยประสานงาน ดูแลความเรียบร้อย และให้กำลังใจเพื่อนในกลุ่ม', career: 'health' },
+                            { text: 'หัวหน้าทีม แบ่งงาน คุมเวลา และเป็นตัวแทนขึ้นนำเสนอ', career: 'business' },
+                            { text: 'คนสืบค้นข้อมูล ค้นคว้าแหล่งอ้างอิง และตรวจสอบความถูกต้อง', career: 'science' }
+                        ]
+                    },
+                    {
+                        q: 'วิชาหรือหัวข้อใดที่ทำให้คุณรู้สึกตื่นเต้นเวลาได้เรียนรู้?',
+                        options: [
+                            { text: 'วิทยาการคำนวณ คณิตศาสตร์ และนวัตกรรมดิจิทัล', career: 'tech' },
+                            { text: 'ศิลปะ ดนตรี การสื่อสารมวลชน และภาษา', career: 'creative' },
+                            { text: 'ชีววิทยา สุขศึกษา และจิตวิทยาความเข้าใจมนุษย์', career: 'health' },
+                            { text: 'เศรษฐศาสตร์ การตลาด และการบริหารจัดการ', career: 'business' },
+                            { text: 'ฟิสิกส์ เคมี ดาราศาสตร์ และสิ่งแวดล้อม', career: 'science' }
+                        ]
+                    },
+                    {
+                        q: 'หากคุณมีพลังวิเศษ 1 อย่าง คุณอยากมีพลังแบบไหน?',
+                        options: [
+                            { text: 'สร้างหุ่นยนต์หรือระบบอัจฉริยะที่แก้ปัญหาทุกอย่างได้ในพริบตา', career: 'tech' },
+                            { text: 'เสกภาพในจินตนาการให้กลายเป็นความจริงที่ทุกคนต้องทึ่ง', career: 'creative' },
+                            { text: 'รักษาอาการบาดเจ็บและเยียวยาความเศร้าให้ผู้คนกลับมามีรอยยิ้ม', career: 'health' },
+                            { text: 'มองเห็นอนาคตและโอกาสทางธุรกิจก่อนใครเสมอ', career: 'business' },
+                            { text: 'เข้าใจภาษาของธรรมชาติและค้นพบความลับของจักรวาล', career: 'science' }
+                        ]
+                    },
+                    {
+                        q: 'คำชมแบบไหนจากคนรอบข้างที่ทำให้คุณยิ้มกว้างที่สุด?',
+                        options: [
+                            { text: '"เธอแก้ปัญหาเก่งมาก ระบบนี้ทำงานลื่นไหลสุดๆ!"', career: 'tech' },
+                            { text: '"ไอเดียเธอเจ๋งและมีสไตล์ไม่เหมือนใครเลย!"', career: 'creative' },
+                            { text: '"ขอบคุณที่รับฟังและดูแลเราดีขนาดนี้นะ"', career: 'health' },
+                            { text: '"เธอเป็นผู้นำที่เก่งมาก พาทีมสำเร็จได้ตลอด!"', career: 'business' },
+                            { text: '"ข้อมูลเธอแม่นยำและรอบคอบน่าเชื่อถือมาก!"', career: 'science' }
+                        ]
+                    }
+                ]
+            },
+            {
+                id: 'digital-future',
+                title: 'เจาะลึกสายดิจิทัลและนวัตกรรม',
+                subtitle: 'สำหรับคนรุ่นใหม่ที่สนใจเทคโนโลยี ธุรกิจยุคใหม่ และการสร้างสื่อออนไลน์',
+                icon: '⚡',
+                badge: 'ยุคใหม่',
+                colorClass: 'from-cyan-500 to-blue-600',
+                questions: [
+                    {
+                        q: 'เวลาคุณเปิดโซเชียลมีเดีย สิ่งแรกที่คุณมักจะสังเกตคืออะไร?',
+                        options: [
+                            { text: 'ระบบแอปทำงานเร็วไหม มีฟีเจอร์หรือ AI อะไรใหม่ๆ บ้าง', career: 'tech' },
+                            { text: 'มุมกล้อง การตัดต่อ สีสัน และแคปชันว่าดึงดูดแค่ไหน', career: 'creative' },
+                            { text: 'สินค้านี้ทำการตลาดยังไง ทำไมคนถึงแห่ซื้อกันเยอะ', career: 'business' }
+                        ]
+                    },
+                    {
+                        q: 'ถ้าต้องสร้าง "แอปพลิเคชัน" ของตัวเอง 1 ตัว คุณจะโฟกัสที่ส่วนไหนที่สุด?',
+                        options: [
+                            { text: 'การเขียนโค้ดและโครงสร้างหลังบ้านให้ปลอดภัยและล้ำสมัย', career: 'tech' },
+                            { text: 'หน้าตาแอป (UI) ให้สวยสะดุดตา ใช้งานง่ายและสนุก', career: 'creative' },
+                            { text: 'โมเดลการสร้างรายได้และการโปรโมตให้มีคนดาวน์โหลดเป็นล้าน', career: 'business' }
+                        ]
+                    },
+                    {
+                        q: 'ปัญหาแบบไหนที่คุณรู้สึกท้าทายและอยากลงมือแก้?',
+                        options: [
+                            { text: 'ระบบล่มหรือข้อมูลผิดพลาด ต้องไล่หาจุดบกพร่องให้เจอ', career: 'tech' },
+                            { text: 'แบรนด์ดูเก่าไม่น่าสนใจ ต้องรีแบรนด์ให้กลับมาปังอีกครั้ง', career: 'creative' },
+                            { text: 'ยอดขายนิ่ง ต้องคิดแคมเปญและกลยุทธ์ใหม่เพื่อกระตุ้นตลาด', career: 'business' }
+                        ]
+                    },
+                    {
+                        q: 'สไตล์การทำงานในฝันของคุณคือแบบไหน?',
+                        options: [
+                            { text: 'ใส่หูฟัง นั่งหน้าจอคู่ เขียนโค้ดสร้างระบบเงียบๆ อย่างมีสมาธิ', career: 'tech' },
+                            { text: 'นั่งคาเฟ่สวยๆ หรือสตูดิโอ ระดมสมองคิดไอเดียแปลกใหม่กับทีม', career: 'creative' },
+                            { text: 'ออกไปพบปะพาร์ตเนอร์ พรีเซนต์งาน และบริหารโปรเจกต์ใหญ่ๆ', career: 'business' }
+                        ]
+                    }
+                ]
+            },
+            {
+                id: 'world-helper',
+                title: 'สายดูแลผู้คนและรักษ์โลก',
+                subtitle: 'สำหรับคนที่อยากสร้างประโยชน์ให้สังคม สุขภาพ และสิ่งแวดล้อม',
+                icon: '🌱',
+                badge: 'เพื่อสังคม',
+                colorClass: 'from-emerald-500 to-teal-600',
+                questions: [
+                    {
+                        q: 'ข่าวประเภทไหนที่คุณมักจะหยุดอ่านและให้ความสนใจเป็นพิเศษ?',
+                        options: [
+                            { text: 'วิธีดูแลสุขภาพจิต การแพทย์ยุคใหม่ และการช่วยเหลือผู้ป่วย', career: 'health' },
+                            { text: 'การค้นพบทางวิทยาศาสตร์ พลังงานสะอาด และการอนุรักษ์ป่าไม้', career: 'science' },
+                            { text: 'แคมเปญรณรงค์สร้างสรรค์ที่ช่วยกระตุ้นจิตสำนึกของคนในสังคม', career: 'creative' }
+                        ]
+                    },
+                    {
+                        q: 'หากคุณได้เข้าร่วมค่ายอาสา คุณอยากอยู่ฝ่ายไหน?',
+                        options: [
+                            { text: 'ฝ่ายปฐมพยาบาล คอยดูแลสุขภาพและความปลอดภัยของทุกคน', career: 'health' },
+                            { text: 'ฝ่ายสำรวจธรรมชาติ เก็บข้อมูลพันธุ์พืชและคุณภาพน้ำ', career: 'science' },
+                            { text: 'ฝ่ายสื่อและประชาสัมพันธ์ ถ่ายภาพและเล่าเรื่องราวดีๆ ให้คนอื่นเห็น', career: 'creative' }
+                        ]
+                    },
+                    {
+                        q: 'จุดแข็งที่สุดในตัวคุณเมื่อต้องช่วยแก้ปัญหาให้สังคมคืออะไร?',
+                        options: [
+                            { text: 'ความใจเย็น เห็นอกเห็นใจ และพร้อมอยู่เคียงข้างคนที่กำลังลำบาก', career: 'health' },
+                            { text: 'ความช่างสังเกต ชอบหาเหตุผลและพิสูจน์ด้วยหลักฐานจริง', career: 'science' },
+                            { text: 'การสื่อสารที่เข้าใจง่าย ทำให้คนจำนวนมากหันมาสนใจเรื่องสำคัญได้', career: 'creative' }
+                        ]
+                    },
+                    {
+                        q: 'เป้าหมายสูงสุดในชีวิตการทำงานของคุณคือข้อใด?',
+                        options: [
+                            { text: 'ได้เห็นผู้คนมีสุขภาพกายและใจที่แข็งแรงขึ้นเพราะการดูแลของเรา', career: 'health' },
+                            { text: 'ได้ค้นพบความรู้หรือนวัตกรรมที่ช่วยรักษาโลกให้ยั่งยืน', career: 'science' },
+                            { text: 'ได้สร้างผลงานที่ส่งต่อแรงบันดาลใจดีๆ ให้กับคนรุ่นต่อไป', career: 'creative' }
+                        ]
+                    }
+                ]
+            }
+        ];
+
+        // ตารางเก็บผลลัพธ์ที่ได้จากแบบสอบถาม (อัปเดตแบบเรียลไทม์ในเซสชัน)
+        const DB_RESULTS = [];
+
+        /**
+         * ====================================================================
+         * 2. APPLICATION STATE (สถานะการทำงานของแอป)
+         * ====================================================================
+         */
+        const AVATARS = ['🧑‍🚀', '🦊', '🐱', '🐼', '🦁', '🦄'];
+
+        const appState = {
+            user: {
+                name: '',
+                group: 'เยาวชน / นักเรียน',
+                avatar: AVATARS[0]
+            },
+            currentQuiz: null,
+            currentQuestionIndex: 0,
+            answers: [], // array of career IDs
+            currentResult: null,
+            roleplay: {
+                step: 0,
+                score: 0,
+                soundEnabled: true,
+                scriptQueue: [],
+                scriptIndex: 0,
+                isTyping: false,
+                typingTimer: null,
+                fullCurrentText: '',
+                phase: 'intro', // 'intro' | 'choice' | 'reaction'
+                currentSpeakerRole: 'tech'
+            }
+        };
+
+        /**
+         * ====================================================================
+         * 3. INITIALIZATION & NAVIGATION
+         * ====================================================================
+         */
+        window.addEventListener('DOMContentLoaded', () => {
+            try {
+                renderAvatarSelector();
+                renderQuizSelectionCards();
+                updateDbBadgeCount();
+            } catch (err) {
+                console.error('Initialization error:', err);
+            }
+        });
+
+        function navigateTo(screenId) {
+            const screens = ['welcome', 'signin', 'quiz-select', 'quiz-play', 'result', 'roleplay', 'exit'];
+            screens.forEach(id => {
+                const el = document.getElementById(`screen-${id}`);
+                if (el) el.classList.add('hidden');
+            });
+
+            const target = document.getElementById(`screen-${screenId}`);
+            if (target) {
+                target.classList.remove('hidden');
+                // Re-trigger fade animation
+                target.classList.remove('fade-in');
+                void target.offsetWidth;
+                target.classList.add('fade-in');
+            }
+
+            // Show/Hide Top Navigation Bar
+            const topNav = document.getElementById('top-nav');
+            if (['welcome', 'signin', 'exit'].includes(screenId)) {
+                topNav.classList.add('hidden');
+            } else {
+                topNav.classList.remove('hidden');
+            }
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        /**
+         * ====================================================================
+         * 4. STEP 2: SIGN-IN LOGIC (ลงชื่อผู้เข้าใช้งาน)
+         * ====================================================================
+         */
+        function renderAvatarSelector() {
+            const container = document.getElementById('avatar-selector');
+            container.innerHTML = '';
+            AVATARS.forEach((emoji, idx) => {
+                const isSelected = emoji === appState.user.avatar;
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = `h-12 rounded-xl text-2xl flex items-center justify-center border-2 transition ${
+                    isSelected
+                        ? 'border-indigo-600 bg-indigo-50 scale-105 shadow-sm'
+                        : 'border-slate-200 bg-white hover:border-indigo-300'
+                }`;
+                btn.textContent = emoji;
+                btn.onclick = () => {
+                    appState.user.avatar = emoji;
+                    renderAvatarSelector();
+                };
+                container.appendChild(btn);
+            });
+        }
+
+        function handleSignIn(event) {
+            event.preventDefault();
+            const nameInput = document.getElementById('user-name-input');
+            const groupSelect = document.getElementById('user-group-select');
+            const errorMsg = document.getElementById('signin-error');
+
+            const trimmedName = nameInput.value.trim();
+            if (!trimmedName) {
+                errorMsg.classList.remove('hidden');
+                nameInput.focus();
+                return;
+            }
+
+            errorMsg.classList.add('hidden');
+            appState.user.name = trimmedName;
+            appState.user.group = groupSelect.value;
+
+            // Update UI badges with user info
+            document.getElementById('nav-user-badge').textContent = `${appState.user.avatar} ${appState.user.name}`;
+            document.getElementById('welcome-avatar').textContent = appState.user.avatar;
+            document.getElementById('welcome-user-name').textContent = appState.user.name;
+
+            showToast(`ยินดีต้อนรับคุณ ${appState.user.name}!`);
+            navigateTo('quiz-select');
+        }
+
+        /**
+         * ====================================================================
+         * 5. STEP 3: QUIZ SELECTION & EXECUTION (ทำแบบสอบถาม)
+         * ====================================================================
+         */
+        function renderQuizSelectionCards() {
+            const container = document.getElementById('quiz-list-container');
+            container.innerHTML = '';
+
+            DB_QUIZZES.forEach(quiz => {
+                const card = document.createElement('div');
+                card.className = 'glass-card rounded-3xl p-6 shadow-md hover:shadow-xl transition transform hover:-translate-y-1 flex flex-col justify-between border border-white/80';
+                card.innerHTML = `
+                    <div>
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="w-14 h-14 rounded-2xl bg-gradient-to-br ${quiz.colorClass} text-white flex items-center justify-center text-3xl shadow-md">
+                                ${quiz.icon}
+                            </div>
+                            <span class="px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-semibold">
+                                ${quiz.badge}
+                            </span>
+                        </div>
+                        <h3 class="text-lg font-bold text-slate-800 mb-2">${quiz.title}</h3>
+                        <p class="text-xs sm:text-sm text-slate-500 leading-relaxed mb-4">${quiz.subtitle}</p>
+                    </div>
+                    <div>
+                        <div class="flex items-center justify-between text-xs text-slate-400 mb-4 pt-3 border-t border-slate-100">
+                            <span><i class="fa-regular fa-circle-question mr-1"></i> ${quiz.questions.length} คำถาม</span>
+                            <span><i class="fa-regular fa-clock mr-1"></i> ~2 นาที</span>
+                        </div>
+                        <button onclick="startQuiz('${quiz.id}')" class="w-full py-3 rounded-xl bg-gradient-to-r ${quiz.colorClass} text-white font-semibold text-sm shadow-sm hover:opacity-95 transition flex items-center justify-center gap-2">
+                            <span>เริ่มทำแบบสอบถาม</span>
+                            <i class="fa-solid fa-arrow-right"></i>
+                        </button>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function startQuiz(quizId) {
+            const quiz = DB_QUIZZES.find(q => q.id === quizId);
+            if (!quiz) return;
+
+            appState.currentQuiz = quiz;
+            appState.currentQuestionIndex = 0;
+            appState.answers = [];
+
+            document.getElementById('quiz-play-title').textContent = quiz.title;
+            renderCurrentQuestion();
+            navigateTo('quiz-play');
+        }
+
+        function renderCurrentQuestion() {
+            const quiz = appState.currentQuiz;
+            const idx = appState.currentQuestionIndex;
+            const total = quiz.questions.length;
+            const currentQ = quiz.questions[idx];
+
+            // Progress bar & text
+            document.getElementById('quiz-progress-text').textContent = `ข้อ ${idx + 1} / ${total}`;
+            document.getElementById('quiz-progress-bar').style.width = `${((idx + 1) / total) * 100}%`;
+
+            // Question text
+            document.getElementById('quiz-question-text').textContent = `${idx + 1}. ${currentQ.q}`;
+
+            // Previous button state
+            const prevBtn = document.getElementById('btn-prev-question');
+            if (idx === 0) {
+                prevBtn.classList.add('opacity-40', 'pointer-events-none');
+            } else {
+                prevBtn.classList.remove('opacity-40', 'pointer-events-none');
+            }
+
+            // Render options
+            const optionsContainer = document.getElementById('quiz-options-container');
+            optionsContainer.innerHTML = '';
+
+            const letters = ['ก', 'ข', 'ค', 'ง', 'จ'];
+            currentQ.options.forEach((opt, optIdx) => {
+                const isPreviouslySelected = appState.answers[idx] === opt.career;
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = `option-btn w-full text-left p-4 rounded-2xl border-2 flex items-center gap-3.5 ${
+                    isPreviouslySelected
+                        ? 'border-indigo-600 bg-indigo-50/80 text-indigo-900 shadow-sm'
+                        : 'border-slate-200 bg-white hover:border-indigo-300 hover:bg-indigo-50/30 text-slate-700'
+                }`;
+                btn.innerHTML = `
+                    <span class="w-8 h-8 rounded-xl flex items-center justify-center text-sm font-bold shrink-0 ${
+                        isPreviouslySelected ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-600'
+                    }">${letters[optIdx] || optIdx + 1}</span>
+                    <span class="text-sm sm:text-base font-medium leading-snug">${opt.text}</span>
+                `;
+                btn.onclick = () => selectAnswer(opt.career);
+                optionsContainer.appendChild(btn);
+            });
+        }
+
+        function selectAnswer(careerId) {
+            appState.answers[appState.currentQuestionIndex] = careerId;
+
+            if (appState.currentQuestionIndex < appState.currentQuiz.questions.length - 1) {
+                appState.currentQuestionIndex++;
+                renderCurrentQuestion();
+            } else {
+                calculateAndSaveResult();
+            }
+        }
+
+        function prevQuestion() {
+            if (appState.currentQuestionIndex > 0) {
+                appState.currentQuestionIndex--;
+                renderCurrentQuestion();
+            }
+        }
+
+        /**
+         * ====================================================================
+         * 6. STEP 4A: RESULT CALCULATION & DATABASE STORAGE (ผลลัพธ์)
+         * ====================================================================
+         */
+        function calculateAndSaveResult() {
+            try {
+                // Tally scores per career
+                const counts = {};
+                appState.answers.forEach(cId => {
+                    counts[cId] = (counts[cId] || 0) + 1;
+                });
+
+                // Find highest scoring career
+                let topCareerId = appState.answers[0] || 'tech';
+                let maxCount = 0;
+                for (const [cId, count] of Object.entries(counts)) {
+                    if (count > maxCount) {
+                        maxCount = count;
+                        topCareerId = cId;
+                    }
+                }
+
+                const totalQuestions = appState.currentQuiz.questions.length;
+                // Calculate a friendly match percentage (between 78% and 98%)
+                const rawRatio = maxCount / totalQuestions;
+                const matchPercent = Math.min(98, Math.max(78, Math.round(72 + rawRatio * 26)));
+
+                const careerObj = DB_CAREERS[topCareerId];
+                const timestamp = new Date().toLocaleString('th-TH', {
+                    dateStyle: 'medium',
+                    timeStyle: 'short'
+                });
+
+                const resultRecord = {
+                    id: `RES-${Date.now().toString().slice(-4)}`,
+                    userName: appState.user.name,
+                    userAvatar: appState.user.avatar,
+                    userGroup: appState.user.group,
+                    quizTitle: appState.currentQuiz.title,
+                    careerId: careerObj.id,
+                    careerName: careerObj.name,
+                    careerIcon: careerObj.icon,
+                    matchPercent: matchPercent,
+                    roleplayCompleted: false,
+                    roleplayStars: 0,
+                    timestamp: timestamp
+                };
+
+                // Save to In-Memory Database
+                DB_RESULTS.unshift(resultRecord);
+                appState.currentResult = resultRecord;
+                updateDbBadgeCount();
+
+                // Populate Result Screen
+                renderResultScreen(careerObj, matchPercent);
+                navigateTo('result');
+                showToast('บันทึกผลลัพธ์ลงฐานข้อมูลเรียบร้อยแล้ว!');
+            } catch (err) {
+                console.error('Error calculating result:', err);
+            }
+        }
+
+        function renderResultScreen(career, matchPercent) {
+            document.getElementById('result-career-icon').textContent = career.icon;
+            document.getElementById('result-career-name').textContent = career.name;
+            document.getElementById('result-career-en').textContent = career.enName;
+            document.getElementById('result-match-score').textContent = `${matchPercent}%`;
+            document.getElementById('result-career-desc').textContent = career.description;
+            document.getElementById('result-career-work').textContent = career.workStyle;
+            document.getElementById('result-career-salary').textContent = career.salary;
+
+            const skillsList = document.getElementById('result-career-skills');
+            skillsList.innerHTML = '';
+            career.skills.forEach(skill => {
+                const li = document.createElement('li');
+                li.className = 'flex items-center gap-2';
+                li.innerHTML = `<i class="fa-solid fa-check text-emerald-500 text-xs"></i> <span>${skill}</span>`;
+                skillsList.appendChild(li);
+            });
+        }
+
+        function copyResultSummary() {
+            if (!appState.currentResult) return;
+            const r = appState.currentResult;
+            const text = `🌟 ผลลัพธ์จากแอป WHO AM I 🌟\nผู้ใช้งาน: ${r.userName}\nแบบสอบถาม: ${r.quizTitle}\nอาชีพที่เหมาะกับฉัน: ${r.careerIcon} ${r.careerName} (ความเข้ากันได้ ${r.matchPercent}%)`;
+
+            // Use document.execCommand('copy') for iframe compatibility
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                showToast('คัดลอกผลลัพธ์ไปยังคลิปบอร์ดแล้ว!');
+            } catch (err) {
+                showToast('ไม่สามารถคัดลอกได้ กรุณาลองอีกครั้ง');
+            }
+            document.body.removeChild(textarea);
+        }
+
+        /**
+         * ====================================================================
+         * 7. STEP 4B: VISUAL NOVEL ROLEPLAY ENGINE (เกมบทบาทสมมุติ Visual Novel)
+         * ====================================================================
+         */
+        let vnAudioCtx = null;
+
+        function playVnSfx(type) {
+            if (!appState.roleplay.soundEnabled) return;
+            try {
+                if (!vnAudioCtx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (AudioCtx) vnAudioCtx = new AudioCtx();
+                }
+                if (!vnAudioCtx) return;
+                if (vnAudioCtx.state === 'suspended') vnAudioCtx.resume();
+
+                const osc = vnAudioCtx.createOscillator();
+                const gain = vnAudioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(vnAudioCtx.destination);
+
+                const now = vnAudioCtx.currentTime;
+                if (type === 'tick') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(520 + Math.random() * 80, now);
+                    gain.gain.setValueAtTime(0.015, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.03);
+                    osc.start(now);
+                    osc.stop(now + 0.03);
+                } else if (type === 'good') {
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(523.25, now);
+                    osc.frequency.setValueAtTime(659.25, now + 0.08);
+                    osc.frequency.setValueAtTime(783.99, now + 0.16);
+                    gain.gain.setValueAtTime(0.08, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+                    osc.start(now);
+                    osc.stop(now + 0.35);
+                } else if (type === 'warn') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(320, now);
+                    osc.frequency.setValueAtTime(240, now + 0.1);
+                    gain.gain.setValueAtTime(0.07, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+                    osc.start(now);
+                    osc.stop(now + 0.25);
+                } else {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(600, now);
+                    gain.gain.setValueAtTime(0.05, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+                    osc.start(now);
+                    osc.stop(now + 0.08);
+                }
+            } catch (err) {
+                // Ignore audio errors on restricted browsers
+            }
+        }
+
+        function toggleVnSound() {
+            appState.roleplay.soundEnabled = !appState.roleplay.soundEnabled;
+            const btn = document.getElementById('vn-mute-btn');
+            btn.innerHTML = appState.roleplay.soundEnabled
+                ? '<i class="fa-solid fa-volume-high"></i>'
+                : '<i class="fa-solid fa-volume-xmark text-rose-400"></i>';
+        }
+
+        function exitVisualNovel() {
+            clearTimeout(appState.roleplay.typingTimer);
+            navigateTo('result');
+        }
+
+        function renderVnBackground(careerId) {
+            const bgLayer = document.getElementById('vn-bg-layer');
+            const themes = {
+                tech: `
+                    <svg viewBox="0 0 800 500" preserveAspectRatio="xMidYMid slice" class="w-full h-full">
+                        <defs>
+                            <linearGradient id="bgTech" x1="0" y1="0" x2="1" y2="1">
+                                <stop offset="0%" stop-color="#0f172a"/><stop offset="55%" stop-color="#1e1b4b"/><stop offset="100%" stop-color="#312e81"/>
+                            </linearGradient>
+                        </defs>
+                        <rect width="800" height="500" fill="url(#bgTech)"/>
+                        <!-- City Window -->
+                        <rect x="70" y="55" width="660" height="240" rx="14" fill="#0b1120" stroke="#4f46e5" stroke-opacity="0.45" stroke-width="3"/>
+                        <rect x="110" y="150" width="55" height="145" fill="#1e293b"/>
+                        <rect x="180" y="110" width="75" height="185" fill="#1e293b"/>
+                        <rect x="280" y="165" width="60" height="130" fill="#1e293b"/>
+                        <rect x="520" y="120" width="80" height="175" fill="#1e293b"/>
+                        <rect x="620" y="160" width="65" height="135" fill="#1e293b"/>
+                        <g fill="#38bdf8" opacity="0.55">
+                            <rect x="195" y="130" width="12" height="12"/><rect x="220" y="130" width="12" height="12"/>
+                            <rect x="195" y="155" width="12" height="12"/><rect x="540" y="140" width="14" height="14"/>
+                            <rect x="568" y="140" width="14" height="14"/><rect x="540" y="170" width="14" height="14"/>
+                        </g>
+                        <!-- Glowing Code Hologram & Desk -->
+                        <circle cx="400" cy="210" r="140" fill="#6366f1" opacity="0.14"/>
+                        <rect x="0" y="340" width="800" height="160" fill="#0f172a" opacity="0.85"/>
+                        <line x1="0" y1="340" x2="800" y2="340" stroke="#6366f1" stroke-opacity="0.5" stroke-width="2"/>
+                    </svg>`,
+                creative: `
+                    <svg viewBox="0 0 800 500" preserveAspectRatio="xMidYMid slice" class="w-full h-full">
+                        <defs>
+                            <linearGradient id="bgCreative" x1="0" y1="0" x2="1" y2="1">
+                                <stop offset="0%" stop-color="#3b0764"/><stop offset="50%" stop-color="#701a75"/><stop offset="100%" stop-color="#be185d"/>
+                            </linearGradient>
+                        </defs>
+                        <rect width="800" height="500" fill="url(#bgCreative)"/>
+                        <circle cx="160" cy="120" r="110" fill="#f472b6" opacity="0.2"/>
+                        <circle cx="660" cy="140" r="130" fill="#fbbf24" opacity="0.18"/>
+                        <!-- Studio Frames -->
+                        <rect x="75" y="80" width="140" height="170" rx="10" fill="#fdf2f8" fill-opacity="0.12" stroke="#fbcfe8" stroke-opacity="0.4" stroke-width="3"/>
+                        <circle cx="145" cy="155" r="36" fill="#f472b6" opacity="0.45"/>
+                        <rect x="585" y="90" width="145" height="150" rx="10" fill="#fdf2f8" fill-opacity="0.12" stroke="#fde68a" stroke-opacity="0.4" stroke-width="3"/>
+                        <polygon points="620,210 660,130 700,210" fill="#fbbf24" opacity="0.4"/>
+                        <!-- Warm Studio Lights -->
+                        <circle cx="400" cy="60" r="95" fill="#fef08a" opacity="0.15"/>
+                        <rect x="0" y="345" width="800" height="155" fill="#1e1b4b" opacity="0.7"/>
+                    </svg>`,
+                health: `
+                    <svg viewBox="0 0 800 500" preserveAspectRatio="xMidYMid slice" class="w-full h-full">
+                        <defs>
+                            <linearGradient id="bgHealth" x1="0" y1="0" x2="0" y2="1">
+                                <stop offset="0%" stop-color="#0f766e"/><stop offset="60%" stop-color="#115e59"/><stop offset="100%" stop-color="#134e4a"/>
+                            </linearGradient>
+                        </defs>
+                        <rect width="800" height="500" fill="url(#bgHealth)"/>
+                        <!-- Soft Clinic Windows -->
+                        <rect x="90" y="65" width="220" height="220" rx="16" fill="#ccfbf1" fill-opacity="0.14" stroke="#99f6e4" stroke-opacity="0.35" stroke-width="3"/>
+                        <rect x="490" y="65" width="220" height="220" rx="16" fill="#ccfbf1" fill-opacity="0.14" stroke="#99f6e4" stroke-opacity="0.35" stroke-width="3"/>
+                        <circle cx="400" cy="180" r="130" fill="#5eead4" opacity="0.14"/>
+                        <!-- Subtle Medical Cross Emblem -->
+                        <g opacity="0.18" fill="#ffffff">
+                            <rect x="385" y="95" width="30" height="90" rx="6"/>
+                            <rect x="355" y="125" width="90" height="30" rx="6"/>
+                        </g>
+                        <rect x="0" y="345" width="800" height="155" fill="#042f2e" opacity="0.75"/>
+                    </svg>`,
+                business: `
+                    <svg viewBox="0 0 800 500" preserveAspectRatio="xMidYMid slice" class="w-full h-full">
+                        <defs>
+                            <linearGradient id="bgBiz" x1="0" y1="0" x2="1" y2="1">
+                                <stop offset="0%" stop-color="#1e293b"/><stop offset="55%" stop-color="#334155"/><stop offset="100%" stop-color="#78350f"/>
+                            </linearGradient>
+                        </defs>
+                        <rect width="800" height="500" fill="url(#bgBiz)"/>
+                        <!-- Warm Sunset Executive Room -->
+                        <circle cx="620" cy="140" r="150" fill="#f59e0b" opacity="0.22"/>
+                        <rect x="80" y="70" width="640" height="230" rx="12" fill="#0f172a" fill-opacity="0.35" stroke="#fbbf24" stroke-opacity="0.3" stroke-width="2"/>
+                        <!-- Growth Chart Backdrop -->
+                        <polyline points="130,255 240,210 340,225 470,155 610,115" fill="none" stroke="#fbbf24" stroke-opacity="0.4" stroke-width="5" stroke-linecap="round"/>
+                        <circle cx="610" cy="115" r="8" fill="#fbbf24" opacity="0.6"/>
+                        <rect x="0" y="345" width="800" height="155" fill="#0f172a" opacity="0.8"/>
+                    </svg>`,
+                science: `
+                    <svg viewBox="0 0 800 500" preserveAspectRatio="xMidYMid slice" class="w-full h-full">
+                        <defs>
+                            <linearGradient id="bgSci" x1="0" y1="0" x2="1" y2="1">
+                                <stop offset="0%" stop-color="#064e3b"/><stop offset="55%" stop-color="#065f46"/><stop offset="100%" stop-color="#0c4a6e"/>
+                            </linearGradient>
+                        </defs>
+                        <rect width="800" height="500" fill="url(#bgSci)"/>
+                        <!-- Lab / Nature Orbs -->
+                        <circle cx="180" cy="140" r="110" fill="#34d399" opacity="0.16"/>
+                        <circle cx="630" cy="150" r="120" fill="#38bdf8" opacity="0.16"/>
+                        <!-- Molecular Rings -->
+                        <g stroke="#6ee7b7" stroke-opacity="0.3" stroke-width="2.5" fill="none">
+                            <circle cx="170" cy="170" r="45"/><circle cx="240" cy="135" r="22"/>
+                            <line x1="208" y1="150" x2="222" y2="143"/>
+                            <circle cx="620" cy="160" r="50"/><circle cx="560" cy="210" r="24"/>
+                        </g>
+                        <rect x="0" y="345" width="800" height="155" fill="#022c22" opacity="0.78"/>
+                    </svg>`
+            };
+            bgLayer.innerHTML = themes[careerId] || themes.tech;
+        }
+
+        function renderVnCharacter(role, mood = 'neutral') {
+            const container = document.getElementById('vn-character-container');
+            const palettes = {
+                tech:     { hair: '#1e293b', outfit: '#4f46e5', accent: '#38bdf8', skin: '#fde6d2', badge: '💻' },
+                creative: { hair: '#701a75', outfit: '#ec4899', accent: '#fde047', skin: '#ffe4d6', badge: '🎨' },
+                health:   { hair: '#334155', outfit: '#f8fafc', accent: '#14b8a6', skin: '#fde6d2', badge: '🩺' },
+                business: { hair: '#0f172a', outfit: '#1e293b', accent: '#f59e0b', skin: '#f5d0b5', badge: '🚀' },
+                science:  { hair: '#14532d', outfit: '#ecfdf5', accent: '#10b981', skin: '#fde6d2', badge: '🔬' }
+            };
+            const p = palettes[role] || palettes.tech;
+
+            // Dynamic facial expressions based on mood
+            let eyesSvg = `
+                <circle cx="82" cy="96" r="5.5" fill="#0f172a"/>
+                <circle cx="84" cy="94" r="1.8" fill="#ffffff"/>
+                <circle cx="118" cy="96" r="5.5" fill="#0f172a"/>
+                <circle cx="120" cy="94" r="1.8" fill="#ffffff"/>
+            `;
+            let browsSvg = `
+                <path d="M72 84 Q82 80 90 84" stroke="${p.hair}" stroke-width="3" fill="none" stroke-linecap="round"/>
+                <path d="M110 84 Q118 80 128 84" stroke="${p.hair}" stroke-width="3" fill="none" stroke-linecap="round"/>
+            `;
+            let mouthSvg = `<path d="M91 116 Q100 123 109 116" stroke="#9f1239" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+            let emotionTag = '';
+
+            if (mood === 'happy' || mood === 'proud') {
+                eyesSvg = `
+                    <path d="M74 96 Q82 88 90 96" stroke="#0f172a" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+                    <path d="M110 96 Q118 88 126 96" stroke="#0f172a" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+                `;
+                mouthSvg = `<path d="M88 113 Q100 128 112 113 Z" fill="#f43f5e"/>`;
+                emotionTag = mood === 'proud'
+                    ? `<text x="148" y="60" font-size="24">✨</text>`
+                    : `<text x="148" y="62" font-size="22">💛</text>`;
+            } else if (mood === 'worried') {
+                browsSvg = `
+                    <path d="M72 86 Q82 82 90 79" stroke="${p.hair}" stroke-width="3" fill="none" stroke-linecap="round"/>
+                    <path d="M110 79 Q118 82 128 86" stroke="${p.hair}" stroke-width="3" fill="none" stroke-linecap="round"/>
+                `;
+                mouthSvg = `<path d="M92 120 Q100 114 108 120" stroke="#9f1239" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+                emotionTag = `<text x="148" y="64" font-size="22">💦</text>`;
+            } else if (mood === 'surprised') {
+                eyesSvg = `
+                    <circle cx="82" cy="96" r="7" fill="#ffffff" stroke="#0f172a" stroke-width="2.5"/>
+                    <circle cx="82" cy="96" r="3" fill="#0f172a"/>
+                    <circle cx="118" cy="96" r="7" fill="#ffffff" stroke="#0f172a" stroke-width="2.5"/>
+                    <circle cx="118" cy="96" r="3" fill="#0f172a"/>
+                `;
+                mouthSvg = `<ellipse cx="100" cy="118" rx="6" ry="8" fill="#e11d48"/>`;
+                emotionTag = `<text x="148" y="60" font-size="24">❗</text>`;
+            }
+
+            container.innerHTML = `
+                <svg viewBox="0 0 200 220" class="w-full h-full">
+                    <!-- Glow Aura -->
+                    <circle cx="100" cy="115" r="74" fill="${p.accent}" opacity="0.16"/>
+                    <!-- Back Hair -->
+                    <path d="M48 98 C45 45, 155 45, 152 98 L156 142 C156 148, 44 148, 44 142 Z" fill="${p.hair}"/>
+                    <!-- Shoulders & Outfit -->
+                    <path d="M34 220 C38 164, 66 150, 100 150 C134 150, 162 164, 166 220 Z" fill="${p.outfit}" stroke="rgba(255,255,255,0.25)" stroke-width="2"/>
+                    <!-- Collar / Tie / Accent -->
+                    <polygon points="84,150 100,178 116,150" fill="#ffffff" opacity="0.9"/>
+                    <polygon points="95,165 100,202 105,165" fill="${p.accent}"/>
+                    <!-- Neck -->
+                    <rect x="88" y="132" width="24" height="24" rx="8" fill="${p.skin}"/>
+                    <!-- Face -->
+                    <ellipse cx="100" cy="98" rx="42" ry="45" fill="${p.skin}"/>
+                    <!-- Blush -->
+                    <ellipse cx="72" cy="108" rx="7" ry="4" fill="#fb7185" opacity="0.35"/>
+                    <ellipse cx="128" cy="108" rx="7" ry="4" fill="#fb7185" opacity="0.35"/>
+                    <!-- Front Bangs -->
+                    <path d="M56 88 C62 46, 138 46, 144 88 C130 70, 114 78, 100 66 C86 78, 70 70, 56 88 Z" fill="${p.hair}"/>
+                    ${browsSvg}
+                    ${eyesSvg}
+                    ${mouthSvg}
+                    ${emotionTag}
+                </svg>
+            `;
+
+            // Re-trigger bounce animation
+            container.classList.remove('vn-sprite-bounce');
+            void container.offsetWidth;
+            container.classList.add('vn-sprite-bounce');
+        }
+
+        function startRoleplay() {
+            if (!appState.currentResult) return;
+            const career = DB_CAREERS[appState.currentResult.careerId];
+            appState.roleplay.step = 0;
+            appState.roleplay.score = 0;
+            appState.roleplay.phase = 'intro';
+
+            document.getElementById('roleplay-active-view').classList.remove('hidden');
+            document.getElementById('roleplay-complete-view').classList.add('hidden');
+            document.getElementById('rp-career-title').textContent = `${career.icon} ${career.name}`;
+            document.getElementById('vn-career-sublabel').textContent = `${career.icon} ${career.name}`;
+            document.getElementById('vn-score-display').textContent = `0 / ${career.roleplay.length * 2}`;
+
+            renderVnBackground(career.id);
+            navigateTo('roleplay');
+            loadVnScene();
+        }
+
+        function loadVnScene() {
+            const career = DB_CAREERS[appState.currentResult.careerId];
+            const scene = career.roleplay[appState.roleplay.step];
+
+            document.getElementById('rp-step-badge').textContent = `ฉากที่ ${appState.roleplay.step + 1} / ${career.roleplay.length}`;
+            document.getElementById('vn-location-badge').innerHTML = `<i class="fa-solid fa-location-dot text-amber-400 mr-1"></i> ${scene.location}`;
+            document.getElementById('vn-choices-overlay').classList.add('hidden');
+            document.getElementById('vn-score-pop').classList.add('hidden');
+
+            appState.roleplay.currentSpeakerRole = scene.avatarRole || career.id;
+            appState.roleplay.phase = 'intro';
+            appState.roleplay.scriptQueue = scene.introLines;
+            appState.roleplay.scriptIndex = 0;
+
+            showCurrentVnLine();
+        }
+
+        function showCurrentVnLine() {
+            const lineObj = appState.roleplay.scriptQueue[appState.roleplay.scriptIndex];
+            if (!lineObj) return;
+
+            const playerName = appState.user.name || 'คุณ';
+            const formattedText = lineObj.text.replace(/\{playerName\}/g, playerName);
+
+            const speakerBadge = document.getElementById('vn-speaker-badge');
+            speakerBadge.textContent = lineObj.speaker;
+            if (lineObj.speaker === 'ผู้บรรยาย') {
+                speakerBadge.className = 'absolute -top-4 left-4 px-4 py-1 rounded-xl bg-slate-700 text-slate-100 text-xs sm:text-sm font-bold shadow-md border border-white/20';
+            } else {
+                speakerBadge.className = 'absolute -top-4 left-4 px-4 py-1 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 text-white text-xs sm:text-sm font-bold shadow-md border border-white/25';
+            }
+
+            renderVnCharacter(appState.roleplay.currentSpeakerRole, lineObj.mood || 'neutral');
+            typeVnText(formattedText);
+        }
+
+        function typeVnText(fullText) {
+            clearTimeout(appState.roleplay.typingTimer);
+            const textEl = document.getElementById('vn-dialogue-text');
+            const hintEl = document.getElementById('vn-continue-hint');
+            textEl.textContent = '';
+            hintEl.classList.add('opacity-40');
+
+            appState.roleplay.isTyping = true;
+            appState.roleplay.fullCurrentText = fullText;
+
+            let i = 0;
+            function stepChar() {
+                if (i < fullText.length) {
+                    textEl.textContent += fullText.charAt(i);
+                    if (i % 3 === 0) playVnSfx('tick');
+                    i++;
+                    appState.roleplay.typingTimer = setTimeout(stepChar, 22);
+                } else {
+                    appState.roleplay.isTyping = false;
+                    hintEl.classList.remove('opacity-40');
+                }
+            }
+            stepChar();
+        }
+
+        function handleVnDialogueClick() {
+            // If currently typing, complete text immediately
+            if (appState.roleplay.isTyping) {
+                clearTimeout(appState.roleplay.typingTimer);
+                document.getElementById('vn-dialogue-text').textContent = appState.roleplay.fullCurrentText;
+                document.getElementById('vn-continue-hint').classList.remove('opacity-40');
+                appState.roleplay.isTyping = false;
+                return;
+            }
+
+            playVnSfx('click');
+
+            if (appState.roleplay.phase === 'intro') {
+                if (appState.roleplay.scriptIndex < appState.roleplay.scriptQueue.length - 1) {
+                    appState.roleplay.scriptIndex++;
+                    showCurrentVnLine();
+                } else {
+                    showVnChoices();
+                }
+            } else if (appState.roleplay.phase === 'reaction') {
+                nextRoleplayStep();
+            }
+        }
+
+        function showVnChoices() {
+            appState.roleplay.phase = 'choice';
+            const career = DB_CAREERS[appState.currentResult.careerId];
+            const scene = career.roleplay[appState.roleplay.step];
+            const overlay = document.getElementById('vn-choices-overlay');
+            const container = document.getElementById('rp-choices-container');
+            container.innerHTML = '';
+
+            const letters = ['1', '2', '3'];
+            scene.choices.forEach((choice, idx) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'vn-choice-btn w-full text-left px-4 py-3.5 rounded-2xl text-white text-sm sm:text-base font-medium flex items-center gap-3 shadow-lg';
+                btn.innerHTML = `
+                    <span class="w-7 h-7 rounded-lg bg-white/15 text-amber-300 font-bold text-xs flex items-center justify-center shrink-0">${letters[idx]}</span>
+                    <span class="leading-snug">${choice.text}</span>
+                `;
+                btn.onclick = () => handleVnChoice(choice);
+                container.appendChild(btn);
+            });
+
+            overlay.classList.remove('hidden');
+        }
+
+        function handleVnChoice(choice) {
+            const career = DB_CAREERS[appState.currentResult.careerId];
+            const scene = career.roleplay[appState.roleplay.step];
+
+            document.getElementById('vn-choices-overlay').classList.add('hidden');
+            appState.roleplay.score += choice.score;
+            document.getElementById('vn-score-display').textContent = `${appState.roleplay.score} / ${career.roleplay.length * 2}`;
+
+            // Show floating score pop badge
+            const scorePop = document.getElementById('vn-score-pop');
+            scorePop.classList.remove('hidden', 'bg-emerald-500/90', 'border-emerald-300', 'bg-amber-500/90', 'border-amber-300', 'bg-rose-500/90', 'border-rose-300', 'text-white');
+            if (choice.score === 2) {
+                scorePop.classList.add('bg-emerald-500/90', 'border-emerald-300', 'text-white');
+                scorePop.innerHTML = '<i class="fa-solid fa-star mr-1"></i> การตัดสินใจยอดเยี่ยม! (+2 คะแนน)';
+                playVnSfx('good');
+            } else if (choice.score === 1) {
+                scorePop.classList.add('bg-amber-500/90', 'border-amber-300', 'text-white');
+                scorePop.innerHTML = '<i class="fa-solid fa-lightbulb mr-1"></i> พอใช้ได้ (+1 คะแนน)';
+                playVnSfx('click');
+            } else {
+                scorePop.classList.add('bg-rose-500/90', 'border-rose-300', 'text-white');
+                scorePop.innerHTML = '<i class="fa-solid fa-triangle-exclamation mr-1"></i> ลองคิดใหม่อีกมุมนะ (+0 คะแนน)';
+                playVnSfx('warn');
+            }
+
+            // Transition to NPC reaction line
+            appState.roleplay.phase = 'reaction';
+            appState.roleplay.scriptQueue = [
+                {
+                    speaker: scene.speaker,
+                    mood: choice.reactionMood || 'neutral',
+                    text: choice.reactionLine
+                }
+            ];
+            appState.roleplay.scriptIndex = 0;
+
+            const hintEl = document.getElementById('vn-continue-hint');
+            if (appState.roleplay.step === career.roleplay.length - 1) {
+                hintEl.innerHTML = '<span>แตะเพื่อรับบัตรประจำตัวอาชีพ</span> <i class="fa-solid fa-caret-down vn-next-arrow text-sm"></i>';
+            } else {
+                hintEl.innerHTML = '<span>แตะเพื่อไปฉากถัดไป</span> <i class="fa-solid fa-caret-down vn-next-arrow text-sm"></i>';
+            }
+
+            showCurrentVnLine();
+        }
+
+        function nextRoleplayStep() {
+            const career = DB_CAREERS[appState.currentResult.careerId];
+            // Reset default continue text
+            document.getElementById('vn-continue-hint').innerHTML = '<span>แตะเพื่อไปต่อ</span> <i class="fa-solid fa-caret-down vn-next-arrow text-sm"></i>';
+
+            if (appState.roleplay.step < career.roleplay.length - 1) {
+                appState.roleplay.step++;
+                loadVnScene();
+            } else {
+                finishRoleplay();
+            }
+        }
+
+        function finishRoleplay() {
+            clearTimeout(appState.roleplay.typingTimer);
+            const score = appState.roleplay.score;
+            let stars = 1;
+            let rank = 'ระดับ: นักฝึกหัดไฟแรง';
+            if (score >= 5) {
+                stars = 3;
+                rank = 'ระดับ: มืออาชีพตัวจริง';
+            } else if (score >= 3) {
+                stars = 2;
+                rank = 'ระดับ: ดาวรุ่งพุ่งแรง';
+            }
+
+            // Update record in Database
+            if (appState.currentResult) {
+                appState.currentResult.roleplayCompleted = true;
+                appState.currentResult.roleplayStars = stars;
+            }
+
+            // Populate Virtual ID Card
+            document.getElementById('rp-final-score-text').textContent = `คุณทำคะแนนบทบาทสมมุติได้ ${score} / 6 คะแนน`;
+            document.getElementById('id-card-stars').textContent = '⭐'.repeat(stars);
+            document.getElementById('id-card-avatar').textContent = appState.user.avatar;
+            document.getElementById('id-card-name').textContent = appState.user.name;
+            document.getElementById('id-card-career').textContent = `${appState.currentResult.careerIcon} ${appState.currentResult.careerName}`;
+            document.getElementById('id-card-rank').textContent = rank;
+            document.getElementById('id-card-date').textContent = new Date().toLocaleDateString('th-TH');
+
+            document.getElementById('roleplay-active-view').classList.add('hidden');
+            document.getElementById('roleplay-complete-view').classList.remove('hidden');
+        }
+
+        /**
+         * ====================================================================
+         * 8. DATABASE INSPECTOR MODAL (แสดงฐานข้อมูลทั้ง 3 ส่วนตามใบงาน)
+         * ====================================================================
+         */
+        function updateDbBadgeCount() {
+            const badge = document.getElementById('db-result-count');
+            if (badge) badge.textContent = DB_RESULTS.length;
+        }
+
+        function openDatabaseModal(defaultTab = 'results') {
+            document.getElementById('modal-database').classList.remove('hidden');
+            switchDbTab(defaultTab);
+        }
+
+        function closeDatabaseModal() {
+            document.getElementById('modal-database').classList.add('hidden');
+        }
+
+        function switchDbTab(tabName) {
+            const tabs = ['results', 'careers', 'quizzes'];
+            tabs.forEach(t => {
+                const btn = document.getElementById(`tab-btn-${t}`);
+                if (t === tabName) {
+                    btn.className = 'px-4 py-2.5 text-sm font-semibold border-b-2 border-indigo-600 text-indigo-600 whitespace-nowrap';
+                } else {
+                    btn.className = 'px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap';
+                }
+            });
+
+            const content = document.getElementById('db-modal-content');
+            content.innerHTML = '';
+
+            if (tabName === 'results') {
+                if (DB_RESULTS.length === 0) {
+                    content.innerHTML = `
+                        <div class="text-center py-12 text-slate-400">
+                            <i class="fa-regular fa-folder-open text-4xl mb-3"></i>
+                            <p class="text-sm">ยังไม่มีข้อมูลผลลัพธ์ในฐานข้อมูล</p>
+                            <p class="text-xs mt-1">ลองทำแบบสอบถามเพื่อบันทึกผลลัพธ์แรกของคุณ!</p>
+                        </div>`;
+                    return;
+                }
+                DB_RESULTS.forEach(res => {
+                    const item = document.createElement('div');
+                    item.className = 'bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3';
+                    item.innerHTML = `
+                        <div class="flex items-center gap-3.5">
+                            <div class="w-12 h-12 rounded-xl bg-indigo-50 flex items-center justify-center text-2xl shrink-0">${res.careerIcon}</div>
+                            <div>
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <span class="text-xs font-mono bg-slate-100 text-slate-500 px-2 py-0.5 rounded">${res.id}</span>
+                                    <span class="font-bold text-slate-800 text-sm">${res.userAvatar} ${res.userName}</span>
+                                    <span class="text-xs text-slate-400">(${res.userGroup})</span>
+                                </div>
+                                <p class="text-sm font-semibold text-indigo-700 mt-0.5">${res.careerName} • เข้ากัน ${res.matchPercent}%</p>
+                                <p class="text-xs text-slate-400 mt-0.5">${res.quizTitle} • ${res.timestamp}</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2 self-end sm:self-center">
+                            ${res.roleplayCompleted
+                                ? `<span class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-700 text-xs font-semibold border border-amber-200">บทบาทสมมุติ ${'⭐'.repeat(res.roleplayStars)}</span>`
+                                : `<span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-500 text-xs">ยังไม่เล่นบทบาทสมมุติ</span>`
+                            }
+                        </div>
+                    `;
+                    content.appendChild(item);
+                });
+            } else if (tabName === 'careers') {
+                Object.values(DB_CAREERS).forEach(c => {
+                    const item = document.createElement('div');
+                    item.className = 'bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm flex items-start gap-3.5';
+                    item.innerHTML = `
+                        <div class="w-12 h-12 rounded-xl bg-purple-50 flex items-center justify-center text-2xl shrink-0">${c.icon}</div>
+                        <div>
+                            <h4 class="font-bold text-slate-800 text-sm">${c.name} <span class="text-slate-400 font-normal">(${c.enName})</span></h4>
+                            <span class="inline-block text-[11px] bg-indigo-50 text-indigo-600 px-2 py-0.5 rounded-md font-medium my-1">${c.category}</span>
+                            <p class="text-xs text-slate-600 leading-relaxed">${c.description}</p>
+                        </div>
+                    `;
+                    content.appendChild(item);
+                });
+            } else if (tabName === 'quizzes') {
+                DB_QUIZZES.forEach(q => {
+                    const item = document.createElement('div');
+                    item.className = 'bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm';
+                    item.innerHTML = `
+                        <div class="flex items-center justify-between mb-2">
+                            <h4 class="font-bold text-slate-800 text-sm">${q.icon} ${q.title}</h4>
+                            <span class="text-xs font-semibold text-indigo-600 bg-indigo-50 px-2.5 py-0.5 rounded-full">${q.questions.length} ข้อ</span>
+                        </div>
+                        <p class="text-xs text-slate-500 mb-2">${q.subtitle}</p>
+                        <ul class="text-xs text-slate-600 space-y-1 pl-4 list-disc">
+                            ${q.questions.map(item => `<li>${item.q}</li>`).join('')}
+                        </ul>
+                    `;
+                    content.appendChild(item);
+                });
+            }
+        }
+
+        /**
+         * ====================================================================
+         * 9. STEP 5: EXIT APP & UTILITY FUNCTIONS (ปิดแอป)
+         * ====================================================================
+         */
+        function openExitModal() {
+            document.getElementById('modal-exit').classList.remove('hidden');
+        }
+
+        function closeExitModal() {
+            document.getElementById('modal-exit').classList.add('hidden');
+        }
+
+        function confirmExitApp() {
+            closeExitModal();
+            navigateTo('exit');
+        }
+
+        function reopenApp() {
+            document.getElementById('user-name-input').value = '';
+            navigateTo('welcome');
+        }
+
+        let toastTimer = null;
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-message').textContent = message;
+            toast.classList.remove('hidden');
+            if (toastTimer) clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
