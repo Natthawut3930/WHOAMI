@@ -123,6 +123,12 @@
 
             <!-- Action Buttons -->
             <div class="flex items-center gap-2">
+                <!-- ปุ่มตั้งค่าเชื่อมต่อฐานข้อมูล Turso -->
+                <button onclick="openTursoModal()" class="px-3 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 text-xs sm:text-sm font-medium flex items-center gap-1.5 transition border border-sky-200/70" title="ตั้งค่าเชื่อมต่อฐานข้อมูล Turso">
+                    <i class="fa-solid fa-gear"></i>
+                    <span class="hidden md:inline">ฐานข้อมูล Turso</span>
+                    <span id="nav-turso-dot" class="w-2 h-2 rounded-full bg-slate-400" title="ยังไม่เชื่อมต่อ Turso (ใช้ LocalStorage)"></span>
+                </button>
                 <button onclick="openDatabaseModal()" class="px-3 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs sm:text-sm font-medium flex items-center gap-1.5 transition" title="ดูฐานข้อมูลแอป">
                     <i class="fa-solid fa-database"></i>
                     <span class="hidden sm:inline">ฐานข้อมูล</span>
@@ -145,6 +151,15 @@
                 <!-- Decorative Blobs -->
                 <div class="absolute -top-16 -right-16 w-48 h-48 bg-purple-200 rounded-full mix-blend-multiply filter blur-2xl opacity-60 pointer-events-none"></div>
                 <div class="absolute -bottom-16 -left-16 w-48 h-48 bg-indigo-200 rounded-full mix-blend-multiply filter blur-2xl opacity-60 pointer-events-none"></div>
+
+                <!-- ปุ่มมุมขวาบนสำหรับตั้งค่าเชื่อมต่อฐานข้อมูล Turso ตั้งแต่หน้าแรก -->
+                <div class="relative z-20 flex justify-end mb-2">
+                    <button type="button" onclick="openTursoModal()" class="px-3.5 py-2 rounded-xl bg-white/90 hover:bg-sky-50 border border-slate-200 hover:border-sky-300 text-slate-700 hover:text-sky-700 text-xs sm:text-sm font-medium shadow-sm transition flex items-center gap-2">
+                        <i class="fa-solid fa-gear text-sky-600"></i>
+                        <span>เชื่อมต่อฐานข้อมูล Turso</span>
+                        <span id="welcome-turso-dot" class="w-2.5 h-2.5 rounded-full bg-slate-300"></span>
+                    </button>
+                </div>
 
                 <div class="relative z-10">
                     <div class="w-20 h-20 mx-auto mb-5 rounded-2xl bg-gradient-to-br from-indigo-600 via-purple-600 to-pink-500 flex items-center justify-center text-white shadow-lg transform -rotate-3 hover:rotate-0 transition duration-300">
@@ -516,23 +531,111 @@
         </div>
     </main>
 
+    <!-- ==================== MODAL: เชื่อมต่อฐานข้อมูล Turso (อ้างอิงตามภาพตัวอย่าง) ==================== -->
+    <div id="modal-turso" class="fixed inset-0 z-50 hidden bg-slate-900/45 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl shadow-2xl w-full max-w-lg p-6 sm:p-7 fade-in border border-slate-100">
+            <!-- Header -->
+            <div class="flex items-center gap-2.5 mb-5">
+                <i class="fa-solid fa-gear text-2xl text-slate-700"></i>
+                <h3 class="text-xl sm:text-2xl font-bold text-[#1d70b8]">เชื่อมต่อฐานข้อมูล Turso</h3>
+            </div>
+
+            <!-- Form -->
+            <form id="turso-form" onsubmit="handleSaveTurso(event)" class="space-y-4">
+                <!-- Database URL -->
+                <div>
+                    <label for="turso-url-input" class="block text-sm font-bold text-slate-900 mb-1.5">Database URL</label>
+                    <input
+                        type="text"
+                        id="turso-url-input"
+                        placeholder="libsql://ชื่อฐานข้อมูล-ชื่อผู้ใช้.turso.io"
+                        autocomplete="off"
+                        class="w-full px-4 py-3 rounded-xl border-2 border-slate-300 focus:border-slate-900 bg-white text-slate-800 placeholder-slate-400 outline-none transition text-sm sm:text-base"
+                    >
+                </div>
+
+                <!-- Auth Token -->
+                <div>
+                    <label for="turso-token-input" class="block text-sm font-bold text-slate-900 mb-1.5">Auth Token</label>
+                    <div class="relative">
+                        <input
+                            type="password"
+                            id="turso-token-input"
+                            placeholder="eyJhbGciOi..."
+                            autocomplete="off"
+                            class="w-full px-4 py-3 pr-11 rounded-xl border border-slate-300 focus:border-slate-900 focus:border-2 bg-white text-slate-800 placeholder-slate-400 outline-none transition text-sm sm:text-base"
+                        >
+                        <button type="button" onclick="toggleTursoTokenVisibility()" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 p-1 transition" title="แสดง/ซ่อน Auth Token">
+                            <i id="turso-token-eye" class="fa-regular fa-eye"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Helper Note (ตรงตามแบบภาพตัวอย่าง) -->
+                <p class="text-xs sm:text-sm text-slate-500 leading-relaxed">
+                    ถ้ายังไม่ได้ตั้งค่า แอปจะบันทึกผลไว้ในเบราว์เซอร์เครื่องนี้แทน (หากต้องการเก็บข้อมูลออนไลน์ร่วมกันหลายเครื่องต้องใช้ Turso)
+                </p>
+
+                <!-- Connection Test Feedback Box -->
+                <div id="turso-status-box" class="hidden rounded-xl px-4 py-3 text-xs sm:text-sm font-medium flex items-start gap-2.5">
+                    <i id="turso-status-icon" class="fa-solid fa-circle-info mt-0.5"></i>
+                    <span id="turso-status-text">กำลังตรวจสอบการเชื่อมต่อ...</span>
+                </div>
+
+                <!-- Action Buttons (3 ปุ่มจัดเรียงด้านซ้ายตามภาพตัวอย่าง) -->
+                <div class="pt-3 flex flex-wrap items-center gap-2.5">
+                    <button
+                        type="submit"
+                        id="btn-turso-save"
+                        class="px-5 py-2.5 rounded-xl bg-[#2b7ec7] hover:bg-[#2269a8] text-white font-semibold text-sm sm:text-base shadow-sm transition flex items-center gap-2"
+                    >
+                        <span>ทดสอบและบันทึก</span>
+                    </button>
+                    <button
+                        type="button"
+                        onclick="handleClearTurso()"
+                        class="px-5 py-2.5 rounded-xl bg-[#dde8f2] hover:bg-[#cedeeb] text-slate-900 font-medium text-sm sm:text-base transition"
+                    >
+                        ล้างการตั้งค่า
+                    </button>
+                    <button
+                        type="button"
+                        onclick="closeTursoModal()"
+                        class="px-5 py-2.5 rounded-xl bg-[#dde8f2] hover:bg-[#cedeeb] text-slate-900 font-medium text-sm sm:text-base transition"
+                    >
+                        ปิด
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <!-- ==================== MODAL: Database Viewer (ฐานข้อมูลแอป) ==================== -->
     <div id="modal-database" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="bg-white rounded-3xl shadow-2xl w-full max-w-3xl max-h-[85vh] flex flex-col overflow-hidden fade-in">
             <!-- Modal Header -->
-            <div class="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+            <div class="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2">
                 <div class="flex items-center gap-2.5">
-                    <div class="w-9 h-9 rounded-xl bg-indigo-100 text-indigo-600 flex items-center justify-center">
+                    <div class="w-9 h-9 rounded-xl bg-indigo-100 text-indigo-600 flex items-center justify-center shrink-0">
                         <i class="fa-solid fa-database"></i>
                     </div>
                     <div>
-                        <h3 class="font-bold text-slate-800">ฐานข้อมูลแอป WHO AM I</h3>
+                        <h3 class="font-bold text-slate-800 flex items-center gap-2 flex-wrap">
+                            <span>ฐานข้อมูลแอป WHO AM I</span>
+                            <span id="db-source-badge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-200 text-slate-600">เบราว์เซอร์ (Local)</span>
+                        </h3>
                         <p class="text-xs text-slate-500">จัดเก็บ: แบบสอบถาม • ชื่ออาชีพ • ผลลัพธ์ที่ได้จากแบบสอบถาม</p>
                     </div>
                 </div>
-                <button onclick="closeDatabaseModal()" class="w-9 h-9 rounded-xl hover:bg-slate-200 text-slate-500 flex items-center justify-center transition">
-                    <i class="fa-solid fa-xmark text-lg"></i>
-                </button>
+                <div class="flex items-center gap-1.5">
+                    <button onclick="closeDatabaseModal(); openTursoModal();" class="px-3 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 text-xs font-semibold flex items-center gap-1.5 transition border border-sky-200" title="ตั้งค่า Turso">
+                        <i class="fa-solid fa-gear"></i>
+                        <span class="hidden sm:inline">ตั้งค่า Turso</span>
+                    </button>
+                    <button onclick="closeDatabaseModal()" class="w-9 h-9 rounded-xl hover:bg-slate-200 text-slate-500 flex items-center justify-center transition">
+                        <i class="fa-solid fa-xmark text-lg"></i>
+                    </button>
+                </div>
             </div>
 
             <!-- Tabs -->
@@ -584,13 +687,25 @@
     <script>
         /**
          * ====================================================================
-         * 1. IN-MEMORY DATABASE (ฐานข้อมูลของแอป WHO AM I)
+         * 1. IN-MEMORY DATABASE & TURSO / LOCALSTORAGE SYNC
          * ประกอบด้วย 3 ตารางหลักตามใบงาน:
          *  - DB_CAREERS: ชื่ออาชีพ รายละเอียด และบทบาทสมมุติ
          *  - DB_QUIZZES: ชุดแบบสอบถามและคำถาม
          *  - DB_RESULTS: ผลลัพธ์ที่ได้จากแบบสอบถามของผู้ใช้งาน
          * ====================================================================
          */
+
+        const STORAGE_KEYS = {
+            TURSO_URL: 'whoami_turso_url',
+            TURSO_TOKEN: 'whoami_turso_token',
+            LOCAL_RESULTS: 'whoami_local_results'
+        };
+
+        const tursoConfig = {
+            url: '',
+            token: '',
+            connected: false
+        };
 
         const DB_CAREERS = {
             tech: {
@@ -1032,8 +1147,354 @@
             }
         ];
 
-        // ตารางเก็บผลลัพธ์ที่ได้จากแบบสอบถาม (อัปเดตแบบเรียลไทม์ในเซสชัน)
-        const DB_RESULTS = [];
+        // ตารางเก็บผลลัพธ์ที่ได้จากแบบสอบถาม (ซิงค์กับ LocalStorage หรือ Turso)
+        let DB_RESULTS = [];
+
+        /**
+         * ====================================================================
+         * 1.5 TURSO DATABASE CONNECTION & SYNC HELPERS
+         * ใช้ Turso HTTP Pipeline API (/v2/pipeline) ไม่ต้องติดตั้งไลบรารีเพิ่ม
+         * ====================================================================
+         */
+        function normalizeTursoHttpUrl(rawUrl) {
+            let cleaned = (rawUrl || '').trim().replace(/\/+$/, '');
+            if (cleaned.startsWith('libsql://')) {
+                cleaned = 'https://' + cleaned.slice('libsql://'.length);
+            } else if (!cleaned.startsWith('https://') && !cleaned.startsWith('http://')) {
+                cleaned = 'https://' + cleaned;
+            }
+            return cleaned;
+        }
+
+        async function executeTursoPipeline(url, token, statements) {
+            const httpUrl = normalizeTursoHttpUrl(url);
+            const requests = statements.map(stmt => ({
+                type: 'execute',
+                stmt: {
+                    sql: stmt.sql,
+                    args: (stmt.args || []).map(val => {
+                        if (val === null || val === undefined) return { type: 'null' };
+                        if (typeof val === 'number') return { type: 'integer', value: String(Math.round(val)) };
+                        return { type: 'text', value: String(val) };
+                    })
+                }
+            }));
+            requests.push({ type: 'close' });
+
+            const response = await fetch(`${httpUrl}/v2/pipeline`, {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${token}`,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ requests })
+            });
+
+            if (!response.ok) {
+                const errText = await response.text().catch(() => '');
+                throw new Error(`HTTP ${response.status}: ${errText || response.statusText}`);
+            }
+
+            const data = await response.json();
+            // ตรวจสอบข้อผิดพลาดในระดับ SQL statement
+            if (Array.isArray(data.results)) {
+                for (const r of data.results) {
+                    if (r.type === 'error') {
+                        throw new Error(r.error?.message || 'SQL execution error');
+                    }
+                }
+            }
+            return data;
+        }
+
+        async function ensureTursoTable(url, token) {
+            const createTableSql = `
+                CREATE TABLE IF NOT EXISTS whoami_results (
+                    id TEXT PRIMARY KEY,
+                    user_name TEXT,
+                    user_avatar TEXT,
+                    user_group TEXT,
+                    quiz_title TEXT,
+                    career_id TEXT,
+                    career_name TEXT,
+                    career_icon TEXT,
+                    match_percent INTEGER,
+                    roleplay_completed INTEGER DEFAULT 0,
+                    roleplay_stars INTEGER DEFAULT 0,
+                    timestamp TEXT,
+                    created_at INTEGER
+                )
+            `;
+            await executeTursoPipeline(url, token, [{ sql: createTableSql }]);
+        }
+
+        async function loadResultsFromTurso() {
+            if (!tursoConfig.connected) return;
+            try {
+                const data = await executeTursoPipeline(tursoConfig.url, tursoConfig.token, [
+                    { sql: 'SELECT id, user_name, user_avatar, user_group, quiz_title, career_id, career_name, career_icon, match_percent, roleplay_completed, roleplay_stars, timestamp FROM whoami_results ORDER BY created_at DESC LIMIT 100' }
+                ]);
+                const rows = data?.results?.[0]?.response?.result?.rows || [];
+                DB_RESULTS = rows.map(row => ({
+                    id: row[0]?.value || '',
+                    userName: row[1]?.value || '',
+                    userAvatar: row[2]?.value || '🧑‍🚀',
+                    userGroup: row[3]?.value || '',
+                    quizTitle: row[4]?.value || '',
+                    careerId: row[5]?.value || 'tech',
+                    careerName: row[6]?.value || '',
+                    careerIcon: row[7]?.value || '💻',
+                    matchPercent: Number(row[8]?.value || 0),
+                    roleplayCompleted: Number(row[9]?.value || 0) === 1,
+                    roleplayStars: Number(row[10]?.value || 0),
+                    timestamp: row[11]?.value || ''
+                }));
+                updateDbBadgeCount();
+            } catch (err) {
+                console.error('Failed to load results from Turso:', err);
+            }
+        }
+
+        async function saveResultToStorage(record) {
+            // บันทึกลง LocalStorage เสมอเป็นข้อมูลสำรอง
+            try {
+                localStorage.setItem(STORAGE_KEYS.LOCAL_RESULTS, JSON.stringify(DB_RESULTS));
+            } catch (e) {
+                console.warn('LocalStorage save warning:', e);
+            }
+
+            // หากเชื่อมต่อ Turso อยู่ ให้บันทึกลง Turso ด้วย
+            if (tursoConfig.connected) {
+                try {
+                    await executeTursoPipeline(tursoConfig.url, tursoConfig.token, [
+                        {
+                            sql: `INSERT OR REPLACE INTO whoami_results
+                                  (id, user_name, user_avatar, user_group, quiz_title, career_id, career_name, career_icon, match_percent, roleplay_completed, roleplay_stars, timestamp, created_at)
+                                  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                            args: [
+                                record.id,
+                                record.userName,
+                                record.userAvatar,
+                                record.userGroup,
+                                record.quizTitle,
+                                record.careerId,
+                                record.careerName,
+                                record.careerIcon,
+                                record.matchPercent,
+                                record.roleplayCompleted ? 1 : 0,
+                                record.roleplayStars || 0,
+                                record.timestamp,
+                                Date.now()
+                            ]
+                        }
+                    ]);
+                } catch (err) {
+                    console.error('Failed to sync result to Turso:', err);
+                    showToast('บันทึกในเครื่องแล้ว (ซิงค์ Turso ไม่สำเร็จ)');
+                }
+            }
+        }
+
+        async function updateRoleplayInStorage(record) {
+            try {
+                localStorage.setItem(STORAGE_KEYS.LOCAL_RESULTS, JSON.stringify(DB_RESULTS));
+            } catch (e) {}
+
+            if (tursoConfig.connected && record) {
+                try {
+                    await executeTursoPipeline(tursoConfig.url, tursoConfig.token, [
+                        {
+                            sql: 'UPDATE whoami_results SET roleplay_completed = ?, roleplay_stars = ? WHERE id = ?',
+                            args: [record.roleplayCompleted ? 1 : 0, record.roleplayStars || 0, record.id]
+                        }
+                    ]);
+                } catch (err) {
+                    console.error('Failed to update roleplay in Turso:', err);
+                }
+            }
+        }
+
+        function loadLocalResults() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEYS.LOCAL_RESULTS);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (Array.isArray(parsed)) {
+                        DB_RESULTS = parsed;
+                    }
+                }
+            } catch (e) {
+                DB_RESULTS = [];
+            }
+            updateDbBadgeCount();
+        }
+
+        function updateTursoStatusIndicators() {
+            const navDot = document.getElementById('nav-turso-dot');
+            const welcomeDot = document.getElementById('welcome-turso-dot');
+            const dbSourceBadge = document.getElementById('db-source-badge');
+
+            if (tursoConfig.connected) {
+                if (navDot) {
+                    navDot.className = 'w-2 h-2 rounded-full bg-emerald-500 shadow-sm';
+                    navDot.title = 'เชื่อมต่อฐานข้อมูล Turso แล้ว';
+                }
+                if (welcomeDot) {
+                    welcomeDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500 shadow-sm';
+                }
+                if (dbSourceBadge) {
+                    dbSourceBadge.textContent = 'Turso Cloud';
+                    dbSourceBadge.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700';
+                }
+            } else {
+                if (navDot) {
+                    navDot.className = 'w-2 h-2 rounded-full bg-slate-400';
+                    navDot.title = 'ยังไม่เชื่อมต่อ Turso (ใช้ LocalStorage)';
+                }
+                if (welcomeDot) {
+                    welcomeDot.className = 'w-2.5 h-2.5 rounded-full bg-slate-300';
+                }
+                if (dbSourceBadge) {
+                    dbSourceBadge.textContent = 'เบราว์เซอร์ (Local)';
+                    dbSourceBadge.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-200 text-slate-600';
+                }
+            }
+        }
+
+        function openTursoModal() {
+            const modal = document.getElementById('modal-turso');
+            const urlInput = document.getElementById('turso-url-input');
+            const tokenInput = document.getElementById('turso-token-input');
+
+            urlInput.value = tursoConfig.url || localStorage.getItem(STORAGE_KEYS.TURSO_URL) || '';
+            tokenInput.value = tursoConfig.token || localStorage.getItem(STORAGE_KEYS.TURSO_TOKEN) || '';
+
+            const statusBox = document.getElementById('turso-status-box');
+            if (tursoConfig.connected) {
+                showTursoStatus('success', 'เชื่อมต่อฐานข้อมูล Turso อยู่ขณะนี้');
+            } else {
+                statusBox.classList.add('hidden');
+            }
+
+            modal.classList.remove('hidden');
+        }
+
+        function closeTursoModal() {
+            document.getElementById('modal-turso').classList.add('hidden');
+        }
+
+        function toggleTursoTokenVisibility() {
+            const input = document.getElementById('turso-token-input');
+            const eye = document.getElementById('turso-token-eye');
+            if (input.type === 'password') {
+                input.type = 'text';
+                eye.className = 'fa-regular fa-eye-slash';
+            } else {
+                input.type = 'password';
+                eye.className = 'fa-regular fa-eye';
+            }
+        }
+
+        function showTursoStatus(type, message) {
+            const box = document.getElementById('turso-status-box');
+            const icon = document.getElementById('turso-status-icon');
+            const text = document.getElementById('turso-status-text');
+
+            box.classList.remove('hidden', 'bg-sky-50', 'text-sky-700', 'border-sky-200', 'bg-emerald-50', 'text-emerald-700', 'border-emerald-200', 'bg-rose-50', 'text-rose-700', 'border-rose-200');
+            box.classList.add('border');
+
+            if (type === 'loading') {
+                box.classList.add('bg-sky-50', 'text-sky-700', 'border-sky-200');
+                icon.className = 'fa-solid fa-spinner fa-spin mt-0.5';
+            } else if (type === 'success') {
+                box.classList.add('bg-emerald-50', 'text-emerald-700', 'border-emerald-200');
+                icon.className = 'fa-solid fa-circle-check mt-0.5';
+            } else {
+                box.classList.add('bg-rose-50', 'text-rose-700', 'border-rose-200');
+                icon.className = 'fa-solid fa-circle-exclamation mt-0.5';
+            }
+            text.textContent = message;
+        }
+
+        async function handleSaveTurso(event) {
+            event.preventDefault();
+            const url = document.getElementById('turso-url-input').value.trim();
+            const token = document.getElementById('turso-token-input').value.trim();
+            const saveBtn = document.getElementById('btn-turso-save');
+
+            if (!url || !token) {
+                showTursoStatus('error', 'กรุณากรอกทั้ง Database URL และ Auth Token ให้ครบถ้วน');
+                return;
+            }
+
+            saveBtn.disabled = true;
+            saveBtn.classList.add('opacity-70', 'cursor-not-allowed');
+            showTursoStatus('loading', 'กำลังทดสอบการเชื่อมต่อกับฐานข้อมูล Turso...');
+
+            try {
+                await ensureTursoTable(url, token);
+
+                tursoConfig.url = url;
+                tursoConfig.token = token;
+                tursoConfig.connected = true;
+
+                localStorage.setItem(STORAGE_KEYS.TURSO_URL, url);
+                localStorage.setItem(STORAGE_KEYS.TURSO_TOKEN, token);
+
+                updateTursoStatusIndicators();
+                await loadResultsFromTurso();
+
+                showTursoStatus('success', 'เชื่อมต่อและบันทึกการตั้งค่า Turso เรียบร้อยแล้ว!');
+                showToast('เชื่อมต่อฐานข้อมูล Turso สำเร็จ!');
+            } catch (err) {
+                console.error('Turso connection error:', err);
+                tursoConfig.connected = false;
+                updateTursoStatusIndicators();
+                showTursoStatus('error', `เชื่อมต่อไม่สำเร็จ: ${err.message || 'กรุณาตรวจสอบ Database URL และ Auth Token'}`);
+            } finally {
+                saveBtn.disabled = false;
+                saveBtn.classList.remove('opacity-70', 'cursor-not-allowed');
+            }
+        }
+
+        function handleClearTurso() {
+            tursoConfig.url = '';
+            tursoConfig.token = '';
+            tursoConfig.connected = false;
+
+            localStorage.removeItem(STORAGE_KEYS.TURSO_URL);
+            localStorage.removeItem(STORAGE_KEYS.TURSO_TOKEN);
+
+            document.getElementById('turso-url-input').value = '';
+            document.getElementById('turso-token-input').value = '';
+
+            updateTursoStatusIndicators();
+            loadLocalResults();
+            showTursoStatus('loading', 'ล้างการตั้งค่าแล้ว กลับไปใช้การบันทึกในเบราว์เซอร์เครื่องนี้');
+            showToast('ล้างการตั้งค่าฐานข้อมูล Turso เรียบร้อย');
+        }
+
+        async function initTursoOnStartup() {
+            const savedUrl = localStorage.getItem(STORAGE_KEYS.TURSO_URL);
+            const savedToken = localStorage.getItem(STORAGE_KEYS.TURSO_TOKEN);
+
+            if (savedUrl && savedToken) {
+                tursoConfig.url = savedUrl;
+                tursoConfig.token = savedToken;
+                try {
+                    await ensureTursoTable(savedUrl, savedToken);
+                    tursoConfig.connected = true;
+                    updateTursoStatusIndicators();
+                    await loadResultsFromTurso();
+                    return;
+                } catch (err) {
+                    console.warn('Auto-connect Turso failed, falling back to LocalStorage:', err);
+                    tursoConfig.connected = false;
+                }
+            }
+            updateTursoStatusIndicators();
+            loadLocalResults();
+        }
 
         /**
          * ====================================================================
@@ -1075,7 +1536,7 @@
             try {
                 renderAvatarSelector();
                 renderQuizSelectionCards();
-                updateDbBadgeCount();
+                initTursoOnStartup();
             } catch (err) {
                 console.error('Initialization error:', err);
             }
@@ -1116,7 +1577,7 @@
         function renderAvatarSelector() {
             const container = document.getElementById('avatar-selector');
             container.innerHTML = '';
-            AVATARS.forEach((emoji, idx) => {
+            AVATARS.forEach((emoji) => {
                 const isSelected = emoji === appState.user.avatar;
                 const btn = document.createElement('button');
                 btn.type = 'button';
@@ -1282,7 +1743,7 @@
          * 6. STEP 4A: RESULT CALCULATION & DATABASE STORAGE (ผลลัพธ์)
          * ====================================================================
          */
-        function calculateAndSaveResult() {
+        async function calculateAndSaveResult() {
             try {
                 // Tally scores per career
                 const counts = {};
@@ -1312,7 +1773,7 @@
                 });
 
                 const resultRecord = {
-                    id: `RES-${Date.now().toString().slice(-4)}`,
+                    id: `RES-${Date.now().toString().slice(-5)}`,
                     userName: appState.user.name,
                     userAvatar: appState.user.avatar,
                     userGroup: appState.user.group,
@@ -1326,15 +1787,16 @@
                     timestamp: timestamp
                 };
 
-                // Save to In-Memory Database
+                // Save to In-Memory Database + LocalStorage / Turso
                 DB_RESULTS.unshift(resultRecord);
                 appState.currentResult = resultRecord;
                 updateDbBadgeCount();
+                await saveResultToStorage(resultRecord);
 
                 // Populate Result Screen
                 renderResultScreen(careerObj, matchPercent);
                 navigateTo('result');
-                showToast('บันทึกผลลัพธ์ลงฐานข้อมูลเรียบร้อยแล้ว!');
+                showToast(tursoConfig.connected ? 'บันทึกผลลัพธ์ลง Turso เรียบร้อยแล้ว!' : 'บันทึกผลลัพธ์ลงฐานข้อมูลเรียบร้อยแล้ว!');
             } catch (err) {
                 console.error('Error calculating result:', err);
             }
@@ -1464,7 +1926,6 @@
                             </linearGradient>
                         </defs>
                         <rect width="800" height="500" fill="url(#bgTech)"/>
-                        <!-- City Window -->
                         <rect x="70" y="55" width="660" height="240" rx="14" fill="#0b1120" stroke="#4f46e5" stroke-opacity="0.45" stroke-width="3"/>
                         <rect x="110" y="150" width="55" height="145" fill="#1e293b"/>
                         <rect x="180" y="110" width="75" height="185" fill="#1e293b"/>
@@ -1476,7 +1937,6 @@
                             <rect x="195" y="155" width="12" height="12"/><rect x="540" y="140" width="14" height="14"/>
                             <rect x="568" y="140" width="14" height="14"/><rect x="540" y="170" width="14" height="14"/>
                         </g>
-                        <!-- Glowing Code Hologram & Desk -->
                         <circle cx="400" cy="210" r="140" fill="#6366f1" opacity="0.14"/>
                         <rect x="0" y="340" width="800" height="160" fill="#0f172a" opacity="0.85"/>
                         <line x1="0" y1="340" x2="800" y2="340" stroke="#6366f1" stroke-opacity="0.5" stroke-width="2"/>
@@ -1491,12 +1951,10 @@
                         <rect width="800" height="500" fill="url(#bgCreative)"/>
                         <circle cx="160" cy="120" r="110" fill="#f472b6" opacity="0.2"/>
                         <circle cx="660" cy="140" r="130" fill="#fbbf24" opacity="0.18"/>
-                        <!-- Studio Frames -->
                         <rect x="75" y="80" width="140" height="170" rx="10" fill="#fdf2f8" fill-opacity="0.12" stroke="#fbcfe8" stroke-opacity="0.4" stroke-width="3"/>
                         <circle cx="145" cy="155" r="36" fill="#f472b6" opacity="0.45"/>
                         <rect x="585" y="90" width="145" height="150" rx="10" fill="#fdf2f8" fill-opacity="0.12" stroke="#fde68a" stroke-opacity="0.4" stroke-width="3"/>
                         <polygon points="620,210 660,130 700,210" fill="#fbbf24" opacity="0.4"/>
-                        <!-- Warm Studio Lights -->
                         <circle cx="400" cy="60" r="95" fill="#fef08a" opacity="0.15"/>
                         <rect x="0" y="345" width="800" height="155" fill="#1e1b4b" opacity="0.7"/>
                     </svg>`,
@@ -1508,11 +1966,9 @@
                             </linearGradient>
                         </defs>
                         <rect width="800" height="500" fill="url(#bgHealth)"/>
-                        <!-- Soft Clinic Windows -->
                         <rect x="90" y="65" width="220" height="220" rx="16" fill="#ccfbf1" fill-opacity="0.14" stroke="#99f6e4" stroke-opacity="0.35" stroke-width="3"/>
                         <rect x="490" y="65" width="220" height="220" rx="16" fill="#ccfbf1" fill-opacity="0.14" stroke="#99f6e4" stroke-opacity="0.35" stroke-width="3"/>
                         <circle cx="400" cy="180" r="130" fill="#5eead4" opacity="0.14"/>
-                        <!-- Subtle Medical Cross Emblem -->
                         <g opacity="0.18" fill="#ffffff">
                             <rect x="385" y="95" width="30" height="90" rx="6"/>
                             <rect x="355" y="125" width="90" height="30" rx="6"/>
@@ -1527,10 +1983,8 @@
                             </linearGradient>
                         </defs>
                         <rect width="800" height="500" fill="url(#bgBiz)"/>
-                        <!-- Warm Sunset Executive Room -->
                         <circle cx="620" cy="140" r="150" fill="#f59e0b" opacity="0.22"/>
                         <rect x="80" y="70" width="640" height="230" rx="12" fill="#0f172a" fill-opacity="0.35" stroke="#fbbf24" stroke-opacity="0.3" stroke-width="2"/>
-                        <!-- Growth Chart Backdrop -->
                         <polyline points="130,255 240,210 340,225 470,155 610,115" fill="none" stroke="#fbbf24" stroke-opacity="0.4" stroke-width="5" stroke-linecap="round"/>
                         <circle cx="610" cy="115" r="8" fill="#fbbf24" opacity="0.6"/>
                         <rect x="0" y="345" width="800" height="155" fill="#0f172a" opacity="0.8"/>
@@ -1543,10 +1997,8 @@
                             </linearGradient>
                         </defs>
                         <rect width="800" height="500" fill="url(#bgSci)"/>
-                        <!-- Lab / Nature Orbs -->
                         <circle cx="180" cy="140" r="110" fill="#34d399" opacity="0.16"/>
                         <circle cx="630" cy="150" r="120" fill="#38bdf8" opacity="0.16"/>
-                        <!-- Molecular Rings -->
                         <g stroke="#6ee7b7" stroke-opacity="0.3" stroke-width="2.5" fill="none">
                             <circle cx="170" cy="170" r="45"/><circle cx="240" cy="135" r="22"/>
                             <line x1="208" y1="150" x2="222" y2="143"/>
@@ -1569,7 +2021,6 @@
             };
             const p = palettes[role] || palettes.tech;
 
-            // Dynamic facial expressions based on mood
             let eyesSvg = `
                 <circle cx="82" cy="96" r="5.5" fill="#0f172a"/>
                 <circle cx="84" cy="94" r="1.8" fill="#ffffff"/>
@@ -1612,23 +2063,15 @@
 
             container.innerHTML = `
                 <svg viewBox="0 0 200 220" class="w-full h-full">
-                    <!-- Glow Aura -->
                     <circle cx="100" cy="115" r="74" fill="${p.accent}" opacity="0.16"/>
-                    <!-- Back Hair -->
                     <path d="M48 98 C45 45, 155 45, 152 98 L156 142 C156 148, 44 148, 44 142 Z" fill="${p.hair}"/>
-                    <!-- Shoulders & Outfit -->
                     <path d="M34 220 C38 164, 66 150, 100 150 C134 150, 162 164, 166 220 Z" fill="${p.outfit}" stroke="rgba(255,255,255,0.25)" stroke-width="2"/>
-                    <!-- Collar / Tie / Accent -->
                     <polygon points="84,150 100,178 116,150" fill="#ffffff" opacity="0.9"/>
                     <polygon points="95,165 100,202 105,165" fill="${p.accent}"/>
-                    <!-- Neck -->
                     <rect x="88" y="132" width="24" height="24" rx="8" fill="${p.skin}"/>
-                    <!-- Face -->
                     <ellipse cx="100" cy="98" rx="42" ry="45" fill="${p.skin}"/>
-                    <!-- Blush -->
                     <ellipse cx="72" cy="108" rx="7" ry="4" fill="#fb7185" opacity="0.35"/>
                     <ellipse cx="128" cy="108" rx="7" ry="4" fill="#fb7185" opacity="0.35"/>
-                    <!-- Front Bangs -->
                     <path d="M56 88 C62 46, 138 46, 144 88 C130 70, 114 78, 100 66 C86 78, 70 70, 56 88 Z" fill="${p.hair}"/>
                     ${browsSvg}
                     ${eyesSvg}
@@ -1637,7 +2080,6 @@
                 </svg>
             `;
 
-            // Re-trigger bounce animation
             container.classList.remove('vn-sprite-bounce');
             void container.offsetWidth;
             container.classList.add('vn-sprite-bounce');
@@ -1723,7 +2165,6 @@
         }
 
         function handleVnDialogueClick() {
-            // If currently typing, complete text immediately
             if (appState.roleplay.isTyping) {
                 clearTimeout(appState.roleplay.typingTimer);
                 document.getElementById('vn-dialogue-text').textContent = appState.roleplay.fullCurrentText;
@@ -1778,7 +2219,6 @@
             appState.roleplay.score += choice.score;
             document.getElementById('vn-score-display').textContent = `${appState.roleplay.score} / ${career.roleplay.length * 2}`;
 
-            // Show floating score pop badge
             const scorePop = document.getElementById('vn-score-pop');
             scorePop.classList.remove('hidden', 'bg-emerald-500/90', 'border-emerald-300', 'bg-amber-500/90', 'border-amber-300', 'bg-rose-500/90', 'border-rose-300', 'text-white');
             if (choice.score === 2) {
@@ -1795,7 +2235,6 @@
                 playVnSfx('warn');
             }
 
-            // Transition to NPC reaction line
             appState.roleplay.phase = 'reaction';
             appState.roleplay.scriptQueue = [
                 {
@@ -1818,7 +2257,6 @@
 
         function nextRoleplayStep() {
             const career = DB_CAREERS[appState.currentResult.careerId];
-            // Reset default continue text
             document.getElementById('vn-continue-hint').innerHTML = '<span>แตะเพื่อไปต่อ</span> <i class="fa-solid fa-caret-down vn-next-arrow text-sm"></i>';
 
             if (appState.roleplay.step < career.roleplay.length - 1) {
@@ -1829,7 +2267,7 @@
             }
         }
 
-        function finishRoleplay() {
+        async function finishRoleplay() {
             clearTimeout(appState.roleplay.typingTimer);
             const score = appState.roleplay.score;
             let stars = 1;
@@ -1842,10 +2280,11 @@
                 rank = 'ระดับ: ดาวรุ่งพุ่งแรง';
             }
 
-            // Update record in Database
+            // Update record in Database + Sync to Turso/LocalStorage
             if (appState.currentResult) {
                 appState.currentResult.roleplayCompleted = true;
                 appState.currentResult.roleplayStars = stars;
+                await updateRoleplayInStorage(appState.currentResult);
             }
 
             // Populate Virtual ID Card
@@ -1871,8 +2310,11 @@
             if (badge) badge.textContent = DB_RESULTS.length;
         }
 
-        function openDatabaseModal(defaultTab = 'results') {
+        async function openDatabaseModal(defaultTab = 'results') {
             document.getElementById('modal-database').classList.remove('hidden');
+            if (tursoConfig.connected) {
+                await loadResultsFromTurso();
+            }
             switchDbTab(defaultTab);
         }
 
